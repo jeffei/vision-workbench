@@ -38,7 +38,7 @@
     try{await new Promise((resolve,reject)=>{next.onload=resolve;next.onerror=()=>reject(Error('无法读取图片'));next.src=url;});if(version!==loadVersion)return;
       const s=Math.min(1,1600/Math.max(next.naturalWidth,next.naturalHeight));const input=document.createElement('canvas');input.width=Math.round(next.naturalWidth*s);input.height=Math.round(next.naturalHeight*s);input.getContext('2d').drawImage(next,0,0,input.width,input.height);
       const converted=await new Promise(r=>input.toBlob(r,'image/png'));if(version!==loadVersion)return;
-      image=input;blob=converted;canvas.width=input.width;canvas.height=input.height;points=[];labels=[];box=null;history=[];clearResult();$('file-name').textContent=name;$('size').textContent=`${input.width} × ${input.height}`;update();if(s<1)toast('图片已等比缩小至最长边 1600 像素，导出使用此尺寸');
+      image=input;blob=converted;canvas.width=input.width;canvas.height=input.height;points=[];labels=[];box=null;history=[];clearResult();$('file-name').textContent=name;$('sam-resolution').textContent=$('size').textContent=`${input.width} × ${input.height}`;update();if(s<1)toast('图片已等比缩小至最长边 1600 像素，导出使用此尺寸');
     }finally{URL.revokeObjectURL(url);}
   }
   async function status(){try{const r=await fetch('/api/segment/status');if(!r.ok)throw Error();const s=await r.json();$('connection').textContent='已连接';const m=s.models?.find(m=>m.id===$('sam-model').value);$('model-state').textContent=m?(m.ready?'权重已就绪 · 本机 CPU':m.note):(s.installed?'权重已就绪 · 本机 CPU':'请先运行 setup-segment.command');if(s.progress)$('progress').textContent=s.progress;}catch{$('connection').textContent='服务未连接';$('model-state').textContent='请启动或重启本地服务';}}

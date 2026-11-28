@@ -12,6 +12,9 @@
       preview.width=source.width;preview.height=source.height;
       ctx.drawImage(source,0,0);
       dialog.querySelector('b').textContent=button.dataset.enlargeTitle+' · 放大查看';
+      const name=document.getElementById(button.dataset.sourceName).textContent;
+      const size=document.getElementById(button.dataset.sourceSize).textContent;
+      dialog.querySelector('small').textContent=`${name} · ${size} · 当前画面快照`;
       opener=button;
       dialog.showModal();
     });

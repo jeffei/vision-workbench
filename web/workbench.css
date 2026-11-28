@@ -1,0 +1,90 @@
+/* Shared instrument panel for detection, relation review and segmentation. */
+:root {
+  --bg: #121617;
+  --panel: #1b2021;
+  --raised: #262c2d;
+  --border: #353d3e;
+  --text: #eff2f1;
+  --muted: #a7b2b0;
+  --accent: #84dfc4;
+  --cyan: var(--accent);
+}
+body { font-variant-numeric: tabular-nums; }
+header { height: 64px; background: #171b1c; border-color: var(--border); }
+.brand { min-width: 0; }
+.brand small { letter-spacing: 0; }
+header nav { gap: 4px; }
+header nav :is(a, button) {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); text-decoration: none; font: inherit;
+  border: 1px solid transparent; border-radius: 8px; padding: 8px 16px;
+}
+header nav :is(a, button):hover { color: var(--text); background: var(--raised); }
+header nav .active { color: var(--accent); border-color: #40554e; background: #25342f; }
+main { max-width: 1600px; padding: 24px 32px 0; }
+:is(#see-view, #relate-view, #segment-view) .intro {
+  display: grid; grid-template-columns: minmax(208px, 1fr) minmax(0, 2fr);
+  gap: 24px; align-items: center; margin: 0 0 20px;
+}
+.intro h1 { margin: 0 0 8px; font-size: 28px; font-weight: 500; letter-spacing: 0; }
+.intro p { line-height: 1.6; }
+:is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+  width: 100%; margin: 0; padding: 12px 16px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--panel);
+}
+:is(#see-view, #relate-view, #segment-view) :is(.model-badge, .rel-model-card, .sam-control) {
+  display: block; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0;
+  background: none; border: 0;
+}
+:is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) label {
+  display: block; margin: 0 0 4px; color: var(--text); font-size: 12px; font-weight: 500;
+}
+:is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) small {
+  color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 4px;
+}
+:is(#see-view, #relate-view, #segment-view) select {
+  min-width: 0; max-width: 100%; background: var(--raised); color: var(--text);
+  border: 1px solid #485150; border-radius: 6px; padding: 6px 8px; font-size: 13px;
+}
+:is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) select { width: 100%; }
+#relate-view .rel-model-card a { color: var(--accent); font-size: 11px; }
+:is(#see-view, #relate-view, #segment-view) :is(.threshold, .sam-opacity label) {
+  display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px;
+}
+:is(#see-view, #relate-view, #segment-view) input[type=range] { accent-color: var(--accent); width: 100%; margin: 8px 0; }
+.panel { border-radius: 12px; }
+.panel-heading { min-height: 44px; height: auto; padding: 12px 16px; border-color: var(--border); }
+.heading-title { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.heading-title .subtle { display: inline; margin: 0; font: 12px ui-monospace, monospace; color: var(--muted); }
+.viewer-toolbar { padding: 12px 16px; flex-wrap: wrap; border: 0; border-bottom: 1px solid var(--border); }
+.toolbar-left, .toolbar-right { flex-wrap: wrap; gap: 8px; min-width: 0; }
+.primary, #relate-view .primary { background: var(--accent); color: #10241e; border-radius: 8px; }
+.secondary { background: var(--raised); border-color: #485150; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.viewer { align-self: start; min-width: 0; }
+.stage, #relate-view .rel-stage, .sam-stage {
+  flex: none; min-height: 0; height: clamp(320px, 55vh, 640px); background: #0b0e0e;
+}
+.stage:after { content: none; }
+:is(.stage, .rel-stage, .sam-stage) canvas { height: 100%; max-height: none; object-fit: contain; }
+.metrics strong, .metrics div:last-child strong, .rel-summary strong, .sam-sidebar .sam-summary strong { color: var(--text); }
+.rel-filter button.active, .rel-card.selected { background: #263a32; border-color: #507465; color: var(--accent); }
+.rel-triplet em, .rel-review span { color: var(--accent); }
+.status i, footer i { box-shadow: none; }
+@media (max-width: 1000px) {
+  :is(#see-view, #relate-view, #segment-view) .intro { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 780px) {
+  main { padding: 16px 12px 0; }
+  header { flex-wrap: wrap; height: auto; min-height: 0; padding: 12px 16px; gap: 8px; }
+  header nav { order: 3; width: 100%; margin: 0; }
+  header nav :is(a, button) { flex: 1; padding: 8px 4px; }
+  .intro h1 { font-size: 24px; }
+  :is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px;
+  }
+  :is(.see-threshold, .rel-threshold-card, .sam-opacity) { grid-column: 1 / -1; }
+  .stage, #relate-view .rel-stage, .sam-stage { height: clamp(280px, 46vh, 400px); }
+  .panel-heading { flex-wrap: wrap; gap: 8px; }
+}

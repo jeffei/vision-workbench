@@ -154,9 +154,8 @@ async function loadScene(s){
     isVideo = false;
     video.hidden = true;
     canvas.hidden = false;
-    $('media-kind').textContent = 'IMAGE';
+    $('media-kind').textContent = '图片';
     $('filename').textContent = cfg.image.split('/').pop();
-    $('source-title').textContent = `${cfg.title} / 示例图像`;
     $('source-note').textContent = '官方示例 · 可替换为客户场景';
     const im = new Image();
     await new Promise(resolve => { im.onload = resolve; im.src = cfg.image; });
@@ -173,7 +172,6 @@ async function loadScene(s){
     canvas.height = 360;
     $('resolution').textContent = '—';
     $('filename').textContent = '未选择素材';
-    $('source-title').textContent = `${cfg.title} / 请导入客户素材`;
     $('source-note').textContent = '支持 JPG / PNG / WebP 或 MP4 视频';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
@@ -531,7 +529,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     if(objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(file);
     $('filename').textContent = file.name;
-    $('source-title').textContent = file.name;
     $('source-note').textContent = '客户本地素材';
     stop();
     clearTraining();
@@ -542,7 +539,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       video.src = objectUrl;
       video.hidden = false;
       canvas.hidden = false;
-      $('media-kind').textContent = 'VIDEO';
+      $('media-kind').textContent = '视频';
       video.onloadedmetadata = () => {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
@@ -554,7 +551,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       isVideo = false;
       video.hidden = true;
       canvas.hidden = false;
-      $('media-kind').textContent = 'IMAGE';
+      $('media-kind').textContent = '图片';
       const im = new Image();
       im.onload = () => {
         canvas.width = im.naturalWidth;
