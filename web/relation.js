@@ -51,7 +51,6 @@
     const det=detectorModels.find(m=>m.id===el('rel-model').value), rel=relationModels.find(m=>m.id===el('rel-relation-model').value);
     el('rel-detector-state').textContent=det?.pf_installed?'本机 CPU · Prompt-Free 权重已就绪':'本机 CPU · 首次分析自动下载权重';
     el('rel-relation-state').textContent=rel?(rel.description+' · '+(rel.installed?'已下载':'首次分析自动下载')):'模型状态读取中';
-    if(rel)el('rel-model-link').href=rel.url;
   }
   async function models(){
     const [det,rel]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/relate/models').then(r=>r.json())]);

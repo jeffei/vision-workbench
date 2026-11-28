@@ -1,7 +1,11 @@
 const $ = id => document.getElementById(id);
 const palette = ['#50e5c2','#58bdff','#d39aff','#f5cf70','#fa86a2','#9bde73'];
-const scenes = {street: {title:'Detect Anything',description:'统一的目标识别与训练标注工作台',classes:'person, bus, car, bicycle, traffic light',image:'/assets/street.jpg'}};
-let scene = 'street', source = null, result = null, busy = false, running = false, isVideo = false;
+const scenes = {
+  'bus.jpg': {image:'/assets/street.jpg', classes:'person, bus, car, bicycle, traffic light'},
+  'zidane.jpg': {image:'/assets/sports.jpg', classes:'person, tie'},
+};
+let scene = 'bus.jpg', source = null, result = null, busy = false, running = false, isVideo = false;
+let sourceVersion = 0;
 let frames = 0, objectUrl = null, timer = null, toastTimer = null, revision = 0;
 const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d');
 const capture = document.createElement('canvas');
@@ -138,43 +142,37 @@ function stop(){
 }
 
 async function loadScene(s){
-  if(busy) return;
-  stop();
-  scene = s;
-  document.querySelectorAll('nav .scene').forEach(b => b.classList.toggle('active', b.dataset.scene === s));
+  if(busy){ showToast('请在本次检测完成后加载示例'); return; }
+  const version = ++sourceVersion;
   const cfg = scenes[s];
-  $('scenario-name').textContent = cfg.title;
-  $('scenario-description').textContent = cfg.description;
+  const im = new Image();
+  im.src = cfg.image;
+  try {
+    await im.decode();
+  } catch {
+    if(version === sourceVersion) showToast('示例图片加载失败，请重试');
+    return;
+  }
+  if(version !== sourceVersion) return;
+  stop();
+  if(objectUrl){ URL.revokeObjectURL(objectUrl); objectUrl = null; }
+  $('file').value = '';
+  scene = s;
+  isVideo = false;
+  source = im;
+  video.hidden = true;
+  canvas.hidden = false;
+  canvas.width = im.naturalWidth;
+  canvas.height = im.naturalHeight;
+  $('media-kind').textContent = '图片';
+  $('filename').textContent = s;
+  $('source-note').textContent = 'YOLOE 官方示例';
+  $('resolution').textContent = `${im.naturalWidth} × ${im.naturalHeight}`;
   $('classes').value = cfg.classes;
   updatePromptTags();
   clearTraining();
+  if(!referenceExternal) useCurrentReference();
   clearResults();
-
-  if(cfg.image){
-    isVideo = false;
-    video.hidden = true;
-    canvas.hidden = false;
-    $('media-kind').textContent = '图片';
-    $('filename').textContent = cfg.image.split('/').pop();
-    $('source-note').textContent = '官方示例 · 可替换为客户场景';
-    const im = new Image();
-    await new Promise(resolve => { im.onload = resolve; im.src = cfg.image; });
-    source = im;
-    canvas.width = im.naturalWidth;
-    canvas.height = im.naturalHeight;
-    $('resolution').textContent = `${im.naturalWidth} × ${im.naturalHeight}`;
-    referenceImage = im;
-    paint();
-  } else {
-    source = null;
-    referenceImage = null;
-    canvas.width = 640;
-    canvas.height = 360;
-    $('resolution').textContent = '—';
-    $('filename').textContent = '未选择素材';
-    $('source-note').textContent = '支持 JPG / PNG / WebP 或 MP4 视频';
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }
 }
 
 function updatePromptTags(){
@@ -512,9 +510,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
 
   $('model-select').addEventListener('change', updateModelState);
-  document.querySelectorAll('nav .scene').forEach(b => {
-    b.addEventListener('click', () => loadScene(b.dataset.scene));
-  });
+  $('detect-sample').addEventListener('click', () => loadScene($('detect-example').value));
   $('prompt-select').addEventListener('change', e => setPromptMode(e.target.value));
 
   $('confidence').addEventListener('input', updateConfidence);
@@ -526,6 +522,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('file').addEventListener('change', e => {
     const file = e.target.files[0];
     if(!file) return;
+    const version = ++sourceVersion;
     if(objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(file);
     $('filename').textContent = file.name;
@@ -541,6 +538,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       canvas.hidden = false;
       $('media-kind').textContent = '视频';
       video.onloadedmetadata = () => {
+        if(version !== sourceVersion) return;
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         $('resolution').textContent = `${video.videoWidth} × ${video.videoHeight}`;
@@ -554,6 +552,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       $('media-kind').textContent = '图片';
       const im = new Image();
       im.onload = () => {
+        if(version !== sourceVersion) return;
         canvas.width = im.naturalWidth;
         canvas.height = im.naturalHeight;
         $('resolution').textContent = `${im.naturalWidth} × ${im.naturalHeight}`;
@@ -651,5 +650,5 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
 
   // 默认加载城市街景
-  await loadScene('street');
+  await loadScene('bus.jpg');
 });
