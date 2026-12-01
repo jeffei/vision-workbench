@@ -1,6 +1,6 @@
 # Vision Workbench
 
-A local visual workspace for object detection, visual relationship analysis, image segmentation, and annotation export. It brings **YOLOE**, **RelateAnything**, **Segment Anything (SAM)**, and **SAM 2** into a browser-based interface backed by a local FastAPI service.
+A local visual workspace for object detection, visual relationship analysis, image segmentation, and annotation export. It brings **YOLOE**, **RelateAnything**, **Segment Anything (SAM)**, **SAM 2**, and **SAM 3** into a browser-based interface backed by a local FastAPI service.
 
 Images are processed on the local machine. Model files are downloaded separately when needed; the application does not send images to external inference APIs.
 
@@ -10,11 +10,50 @@ Images are processed on the local machine. Model files are downloaded separately
 | --- | --- | --- |
 | Detect Anything | Text prompts, visual prompts, prompt-free detection, image and sampled-video analysis | YOLOE v8 / 11, S / M / L |
 | Relate Anything | Automatic entity discovery, subject–predicate–object relationships, manual review and evidence export | YOLOE + RelSGG ONNX |
-| Segment Anything | Foreground/background points, box prompts, automatic masks, transparent cutouts | SAM ViT-B / SAM 2.1 Hiera Tiny |
+| Segment Anything | Foreground/background points, box prompts, automatic masks, text-prompted instance masks, transparent cutouts | SAM ViT-B / SAM 2.1 Hiera Tiny / SAM 3 |
 
 Detection exports include annotated PNG, JSON, and YOLO / COCO bounding-box datasets. Relationship exports include the image, selected relationship visualization, predictions, and review decisions. Segmentation exports include mask PNG, transparent cutout PNG, and JSON containing masks and prompts.
 
 Confidence controls filter cached detection or relationship candidates without rerunning inference. Segmentation supports a full-image mask overview and interactive region highlighting. Each workspace offers an enlarged, read-only snapshot of the current image and its result overlays. Use the “放大查看” button above the image; close with Escape, the close button, or the backdrop. The interface currently uses Chinese labels.
+
+## Model catalog
+
+### Object detection
+
+Detect Anything offers six [YOLOE](https://github.com/THU-MIG/yoloe) variants. The selected prompt mode determines which checkpoint the backend loads. Relate Anything also uses the prompt-free checkpoint to find entities before predicting their relationships.
+
+| Model ID | Text and visual prompts | Prompt-free detection |
+| --- | --- | --- |
+| `yoloe-v8s` (default) | [yoloe-v8s-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8s-seg.pt) | [yoloe-v8s-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8s-seg-pf.pt) |
+| `yoloe-v8m` | [yoloe-v8m-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8m-seg.pt) | [yoloe-v8m-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8m-seg-pf.pt) |
+| `yoloe-v8l` | [yoloe-v8l-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8l-seg.pt) | [yoloe-v8l-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-v8l-seg-pf.pt) |
+| `yoloe-11s` | [yoloe-11s-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11s-seg.pt) | [yoloe-11s-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11s-seg-pf.pt) |
+| `yoloe-11m` | [yoloe-11m-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11m-seg.pt) | [yoloe-11m-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11m-seg-pf.pt) |
+| `yoloe-11l` | [yoloe-11l-seg.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11l-seg.pt) | [yoloe-11l-seg-pf.pt](https://huggingface.co/jameslahm/yoloe/blob/main/yoloe-11l-seg-pf.pt) |
+
+YOLOE uses Apple's **MobileCLIP-B (LT)** text encoder to turn class names into embeddings. The setup script downloads `mobileclip_blt.pt`. [Official MobileCLIP repository](https://github.com/apple/ml-mobileclip)
+
+### Visual relationship analysis
+
+After YOLOE detects entities, the selected RelSGG model scores subject–predicate–object relationships. Five models are enabled in the workbench's ONNX runtime. [Official RelateAnything repository](https://github.com/Maelic/RelateAnything)
+
+| Model ID | Backbone | Official model card |
+| --- | --- | --- |
+| `relsgg-vits16plus` (default) | ViT-S/16+ | [Model card](https://huggingface.co/maelic/relsgg-vits16plus) |
+| `relsgg-convnext-tiny` | ConvNeXt-Tiny | [Model card](https://huggingface.co/maelic/relsgg-convnext-tiny) |
+| `relsgg-convnext-small` | ConvNeXt-Small | [Model card](https://huggingface.co/maelic/relsgg-convnext-small) |
+| `relsgg-convnext-base` | ConvNeXt-Base | [Model card](https://huggingface.co/maelic/relsgg-convnext-base) |
+| `relsgg-convnext-large` | ConvNeXt-Large | [Model card](https://huggingface.co/maelic/relsgg-convnext-large) |
+
+Two additional entries appear in the catalog with local ONNX inference disabled: [relsgg-vits16](https://huggingface.co/maelic/relsgg-vits16) and [relsgg-vitb16](https://huggingface.co/maelic/relsgg-vitb16).
+
+### Image segmentation
+
+| Model ID | Model and checkpoint | Modes available in this workbench | Official sources |
+| --- | --- | --- | --- |
+| `sam-vit-b` (default) | SAM ViT-B · `sam_vit_b_01ec64.pth` | Positive and negative points, box prompts, automatic masks | [Meta repository and checkpoints](https://github.com/facebookresearch/segment-anything#model-checkpoints) |
+| `sam2.1-tiny` | SAM 2.1 Hiera Tiny · `sam2.1_hiera_tiny.pt` | Positive and negative points, box prompts, automatic masks | [Meta repository](https://github.com/facebookresearch/sam2) · [Model card](https://huggingface.co/facebook/sam2.1-hiera-tiny) |
+| `sam3` | SAM 3 · `sam3.pt` | English text prompts for matching instances in a still image | [Meta repository](https://github.com/facebookresearch/sam3) · [Gated checkpoint](https://huggingface.co/facebook/sam3) |
 
 ## Potential business applications
 
@@ -59,11 +98,14 @@ The provided `.command` scripts target **macOS with zsh**. The previously valida
 ./setup-relate.command   # Optional: default relationship model
 ./setup-segment.command  # Optional: SAM ViT-B weights
 ./setup-sam2.command     # Optional: SAM 2.1 Tiny weights and dependencies
+./setup-sam3.command     # Optional: isolated SAM 3 CPU runtime
 ```
 
 Allow several GB of disk space for the Python environment and model weights. Additional YOLOE and supported RelSGG models download on first use. Prompt-free detection builds and caches embeddings for the upstream 4,585-class RAM vocabulary.
 
 SAM 2's upstream requirements are newer than this project's validated legacy environment. Its CPU image path has been tested locally with Python 3.9 / PyTorch 2.2.2; this does not establish compatibility for video, training, or CUDA extensions. The SAM 2 setup script installs auxiliary dependencies under `vendor/sam2-deps/` without upgrading PyTorch.
+
+For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/facebook/sam3) at `models/sam3.pt`. Select SAM 3 in Segment Anything, load the truck example, enter `truck`, and start segmentation. The CPU worker uses Ultralytics 8.4.50 with the project’s PyTorch 2.2.2, OpenCLIP tokenizer, 644-pixel inference size, and a 0.5 confidence threshold. Each request starts a fresh worker and includes model load time.
 
 ### 3. Run
 
@@ -90,7 +132,8 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the terminal running; 
 ```text
 server.py                  FastAPI entry point and YOLOE detection
 relation.py                RelSGG model management and relationship inference
-segment.py                 SAM / SAM 2 image segmentation
+segment.py                 SAM / SAM 2 / SAM 3 image segmentation
+sam3_infer.py              Isolated SAM 3 text-prompt worker
 web/                       Browser interface, exports, and example images
 tests/                     Frontend regression and Python tests
 vendor/yoloe/              YOLOE submodule, including its bundled dependencies
@@ -101,7 +144,7 @@ setup*.command             Installation scripts
 start.command              Local launcher
 ```
 
-Model weights, local environments, generated results, and downloaded SAM 2 dependencies are excluded from the main repository. Eleven small example images are retained to support the UI and tests. See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licenses.
+Model weights, local environments, generated results, and downloaded SAM 2 and SAM 3 dependencies are excluded from the main repository. Local example images are retained to support the UI and tests. See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licenses.
 
 ## Development and verification
 
@@ -129,6 +172,6 @@ uv pip install --python .venv/bin/python --no-deps --no-build-isolation -e ./ven
 
 ## Acknowledgements and licensing
 
-Built on [YOLOE](https://github.com/THU-MIG/yoloe), [RelateAnything](https://github.com/Maelic/RelateAnything), [SAM](https://github.com/facebookresearch/segment-anything), and [SAM 2](https://github.com/facebookresearch/sam2), with CLIP, MobileCLIP, and JSZip.
+Built on [YOLOE](https://github.com/THU-MIG/yoloe), [RelateAnything](https://github.com/Maelic/RelateAnything), [SAM](https://github.com/facebookresearch/segment-anything), [SAM 2](https://github.com/facebookresearch/sam2), and [SAM 3](https://github.com/facebookresearch/sam3), with CLIP, MobileCLIP, and JSZip.
 
 Third-party code, model weights, and example images remain subject to their respective licenses and terms. Using submodules does not change those obligations. See each upstream repository and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

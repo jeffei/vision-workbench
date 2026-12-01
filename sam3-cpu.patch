@@ -1,0 +1,88 @@
+--- a/ultralytics/models/sam/build_sam3.py
++++ b/ultralytics/models/sam/build_sam3.py
+@@ -143,20 +143,15 @@
+     Returns:
+         A SAM3 image model
+     """
+-    try:
+-        import clip
+-    except ImportError:
+-        from ultralytics.utils.checks import check_requirements
+-
+-        check_requirements("git+https://github.com/ultralytics/CLIP.git")
+-        import clip
++    from open_clip.tokenizer import tokenize
++
+     # Create visual components
+     compile_mode = "default" if compile else None
+     vision_encoder = _create_vision_backbone(compile_mode=compile_mode, enable_inst_interactivity=True)
+ 
+     # Create text components
+     text_encoder = VETextEncoder(
+-        tokenizer=clip.simple_tokenizer.SimpleTokenizer(),
++        tokenizer=tokenize,
+         d_model=256,
+         width=1024,
+         heads=16,
+@@ -350,8 +345,7 @@
+ 
+ def _load_checkpoint(model, checkpoint, interactive=False):
+     """Load SAM3 model checkpoint from file."""
+-    with open(checkpoint, "rb") as f:
+-        ckpt = torch_load(f)
++    ckpt = torch_load(checkpoint, map_location="cpu", mmap=True, weights_only=True)
+     if "model" in ckpt and isinstance(ckpt["model"], dict):
+         ckpt = ckpt["model"]
+     sam3_image_ckpt = {k.replace("detector.", ""): v for k, v in ckpt.items() if "detector" in k}
+--- a/ultralytics/models/sam/sam3/vl_combiner.py
++++ b/ultralytics/models/sam/sam3/vl_combiner.py
+@@ -10,7 +10,6 @@
+ 
+ import torch
+ import torch.nn as nn
+-from torch.nn.attention import SDPBackend, sdpa_kernel
+ 
+ from .necks import Sam3DualViTDetNeck
+ 
+@@ -139,8 +138,7 @@
+             # They'll be used later for output alignment
+             text_to_encode += additional_text
+ 
+-        with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
+-            text_attention_mask, text_memory, text_embeds = self.language_backbone(text_to_encode, input_boxes)
++        text_attention_mask, text_memory, text_embeds = self.language_backbone(text_to_encode, input_boxes)
+ 
+         if additional_text is not None:
+             output["additional_text_features"] = text_memory[:, -len(additional_text) :]
+--- a/ultralytics/models/sam/sam3/decoder.py
++++ b/ultralytics/models/sam/sam3/decoder.py
+@@ -320,7 +320,7 @@
+             self.compilable_cord_cache = self._get_coords(H, W, reference_boxes.device, reference_boxes.dtype)
+             self.compilable_stored_size = (H, W)
+ 
+-        if torch.compiler.is_dynamo_compiling() or self.compilable_stored_size == (
++        if torch._utils.is_compiling() or self.compilable_stored_size == (
+             H,
+             W,
+         ):
+@@ -359,17 +359,17 @@
+         deltas_x = self.boxRPB_embed_x(x=deltas_x)  # bs, num_queries, W, n_heads
+         deltas_y = self.boxRPB_embed_y(x=deltas_y)  # bs, num_queries, H, n_heads
+ 
+-        if not torch.compiler.is_dynamo_compiling():
++        if not torch._utils.is_compiling():
+             assert deltas_x.shape[:3] == (bs, num_queries, W)
+             assert deltas_y.shape[:3] == (bs, num_queries, H)
+ 
+         B = deltas_y.unsqueeze(3) + deltas_x.unsqueeze(2)  # bs, num_queries, H, W, n_heads
+-        if not torch.compiler.is_dynamo_compiling():
++        if not torch._utils.is_compiling():
+             assert B.shape[:4] == (bs, num_queries, H, W)
+         B = B.flatten(2, 3)  # bs, num_queries, H*W, n_heads
+         B = B.permute(0, 3, 1, 2)  # bs, n_heads, num_queries, H*W
+         B = B.contiguous()  # memeff attn likes ordered strides
+-        if not torch.compiler.is_dynamo_compiling():
++        if not torch._utils.is_compiling():
+             assert B.shape[2:] == (num_queries, H * W)
+         return B
+ 

@@ -3,3 +3,9 @@ nav a{color:#95a4b2;text-decoration:none;padding:12px 16px;border:1px solid tran
 .sam-controls{flex-wrap:wrap}.sam-control.sam-opacity{display:block;width:180px}.sam-control.sam-opacity label{display:flex;justify-content:space-between}.sam-control.sam-opacity input{width:100%;margin:12px 0 4px}.sam-viewer .toolbar-left{flex-wrap:wrap}#sam-example{max-width:165px}.mask-card{border-left-width:4px}
 
 .sam-sidebar{display:flex;flex-direction:column;gap:14px}.sam-sidebar .sam-prompt-tools{border-bottom:0;gap:10px}.sam-sidebar .sam-prompt-tools>label{width:100%}.sam-sidebar .sam-prompt-tools>select{width:100%}.sam-sidebar .sam-prompt-tools>span{width:100%}.sam-sidebar .sam-summary{border:0;gap:12px;justify-content:space-between;padding:18px 14px}.sam-sidebar .sam-summary strong{font-size:18px}.sam-config .sam-help{margin-top:0}.sam-sidebar .sam-results{overflow:hidden}
+
+#concept-tools{padding:14px;display:grid;gap:8px}
+#concept-tools input{width:100%;box-sizing:border-box;padding:8px}
+#concept-tools.hidden,#spatial-tools.hidden{display:none}
+#concept-presets{display:flex;gap:6px;flex-wrap:wrap}
+#concept-presets:empty{display:none}
