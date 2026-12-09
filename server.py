@@ -273,4 +273,7 @@ def relate(file: UploadFile = File(...), threshold: float = Form(0.56),
 from segment import create_router as create_segment_router
 app.include_router(create_segment_router(lock, read_image))
 
+from eomt_api import create_router as create_eomt_router
+app.include_router(create_eomt_router(lock, read_image))
+
 app.mount('/', StaticFiles(directory=ROOT / 'web', html=True), name='web')

@@ -65,25 +65,25 @@ def sam3_ready():
     return SAM3_CHECKPOINT.is_file() and (SAM3_DEPS / 'ultralytics/models/sam/build_sam3.py').is_file()
 
 
-def predict_concept(image, text):
+def predict_sam3(image, mode, text):
     global _predictor, _image_key, _active_model, progress
     if not sam3_ready():
         raise HTTPException(503, '请运行 setup-sam3.command 并准备 models/sam3.pt')
     started = time.perf_counter()
     _predictor = _image_key = _active_model = None
     gc.collect()
-    progress = 'SAM 3 正在加载权重并在 CPU 上匹配文本与图像'
+    progress = 'SAM 3 正在自动扫描整张图片' if mode == 'auto' else 'SAM 3 正在加载权重并在 CPU 上匹配文本与图像'
     with tempfile.TemporaryDirectory() as directory:
         source = Path(directory) / 'input.png'
         output = Path(directory) / 'result.json'
         image.save(source)
         env = dict(os.environ, PYTHONPATH=str(SAM3_DEPS), YOLO_AUTOINSTALL='false',
                    YOLO_CONFIG_DIR=directory)
-        subprocess.run([sys.executable, str(ROOT / 'sam3_infer.py'), str(source), text, str(output)],
+        subprocess.run([sys.executable, str(ROOT / 'sam3_infer.py'), str(source), text, str(output), mode],
                        cwd=directory, env=env, check=True)
         result = json.loads(output.read_text())
     return {**result, 'width': image.width, 'height': image.height, 'model': 'SAM 3',
-            'model_id': 'sam3', 'mode': 'text', 'text': text,
+            'model_id': 'sam3', 'mode': mode, 'text': text,
             'elapsed_ms': round((time.perf_counter() - started) * 1000)}
 
 
@@ -165,14 +165,62 @@ def create_router(inference_lock, read_image):
                     {'id': 'sam-vit-b', 'ready': CHECKPOINT.is_file(), 'note': '请运行 setup-segment.command'},
                     {'id': 'sam2.1-tiny', 'ready': SAM2_CHECKPOINT.is_file() and (ROOT / 'vendor/sam2-deps/hydra').is_dir() and (ROOT / 'vendor/sam2/sam2').is_dir(), 'note': '请运行 setup-sam2.command'}]}
 
+    @router.post('/video')
+    def track(frames: list[UploadFile] = File(...), model_id: str = Form(...),
+              prompts: str = Form('{}'), text: str = Form(''),
+              strategy: str = Form('locked'), threshold: float = Form(0.5)):
+        if model_id not in ('sam2.1-tiny', 'sam3') or not 2 <= len(frames) <= 12:
+            raise HTTPException(400, '请选择 SAM 2 或 SAM 3，并提供 2 至 12 帧画面')
+        text = text.strip()
+        if model_id == 'sam3' and not 1 <= len(text) <= 100:
+            raise HTTPException(400, '请输入目标描述（最多 100 个字符）')
+        if model_id == 'sam3' and (strategy not in ('locked', 'dynamic') or not 0.05 <= threshold <= 0.95):
+            raise HTTPException(400, '请选择有效的跟踪策略和 0.05 至 0.95 之间的检测阈值')
+        if not next(m['ready'] for m in status()['models'] if m['id'] == model_id):
+            raise HTTPException(503, '请先安装所选模型及其依赖')
+        if not inference_lock.acquire(blocking=False):
+            raise HTTPException(409, '当前有模型正在推理，请稍后重试')
+        try:
+            started = time.perf_counter()
+            with tempfile.TemporaryDirectory() as directory:
+                folder = Path(directory)
+                for index, upload in enumerate(frames):
+                    image = read_image(upload)
+                    if index == 0:
+                        size = image.size
+                        parsed = parse_prompts(prompts, size, 'prompt') if model_id != 'sam3' else None
+                    if image.size != size or any(n < 16 or n > 640 or n % 2 for n in size):
+                        raise HTTPException(400, '视频帧尺寸须一致，宽高为 16 至 640 之间的偶数')
+                    image.save(folder / f'{index:05d}.jpg', quality=95)
+                (folder / 'request.json').write_text(json.dumps({
+                    'model': model_id, 'prompts': parsed, 'text': text, 'size': size,
+                    'strategy': strategy, 'threshold': threshold}))
+                env = dict(os.environ, YOLO_AUTOINSTALL='false', YOLO_CONFIG_DIR=directory)
+                if model_id == 'sam3':
+                    env['PYTHONPATH'] = str(SAM3_DEPS)
+                subprocess.run([sys.executable, str(ROOT / 'sam_video_infer.py')],
+                               cwd=directory, env=env, check=True, timeout=900)
+                result = json.loads((folder / 'result.json').read_text())
+                if len(result) != len(frames):
+                    raise HTTPException(500, '跟踪结果帧数与输入不一致')
+                return {'frames': result, 'elapsed_ms': round((time.perf_counter() - started) * 1000)}
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, '跟踪超时，请缩短视频后重试')
+        except subprocess.CalledProcessError:
+            raise HTTPException(500, '视频跟踪失败，请检查终端日志和模型安装状态')
+        finally:
+            inference_lock.release()
+
     @router.post('')
     def segment(file: UploadFile = File(...), mode: str = Form('prompt'), prompts: str = Form('{}'), model_id: str = Form('sam-vit-b'), text: str = Form('')):
         global progress
         if model_id not in MODEL_NAMES:
             raise HTTPException(400, '请选择有效的分割模型')
         if model_id == 'sam3':
-            text = text.strip()
-            if mode != 'text' or not 1 <= len(text) <= 100:
+            if mode not in ('text', 'auto'):
+                raise HTTPException(400, '无效的 SAM 3 图片分割模式')
+            text = text.strip() if mode == 'text' else ''
+            if mode == 'text' and not 1 <= len(text) <= 100:
                 raise HTTPException(400, 'SAM 3 需要 1 至 100 个字符的目标描述')
         elif mode not in ('prompt', 'auto'):
             raise HTTPException(400, '无效的分割模式')
@@ -184,7 +232,7 @@ def create_router(inference_lock, read_image):
             raise HTTPException(409, '当前有模型正在推理，请稍后重试')
         try:
             if model_id == 'sam3':
-                return predict_concept(image, text)
+                return predict_sam3(image, mode, text)
             return predict(image, mode, parsed, model_id)
         except HTTPException:
             raise
