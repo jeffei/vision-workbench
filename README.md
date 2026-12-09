@@ -83,7 +83,7 @@ Choose **视频跟踪分割** with SAM 2.1 Tiny or SAM 3. Load `bedroom.mp4` or 
 
 | Model and strategy | How to start | What happens later |
 | --- | --- | --- |
-| SAM 2.1 Tiny · 首帧锁定跟踪 | Click or box one target in the first frame | Follows that target only. The cyan mask and outline mark the selected region. |
+| SAM 2.1 Tiny · 首帧锁定跟踪 | On the first frame, combine positive points (保留目标点), negative points (排除区域点) and one box (矩形框) to describe a single target | Follows that target only. The cyan mask and outline mark the selected region. |
 | SAM 3 · 首帧锁定跟踪 (default) | Enter an English description such as `people in purple` | Keeps only IDs matched in the first frame. An ID can reappear after an absence. |
 | SAM 3 · 动态概念跟踪 | Enter a concept such as `person` | Searches each frame and can assign IDs to people who enter later. |
 

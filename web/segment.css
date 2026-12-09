@@ -12,6 +12,8 @@ nav a{color:#95a4b2;text-decoration:none;padding:12px 16px;border:1px solid tran
 
 #video-canvas{width:100%;height:100%;object-fit:contain;touch-action:none;cursor:crosshair}
 .video-timeline{display:flex;gap:14px;align-items:center;padding:12px 16px;font-size:12px;font-variant-numeric:tabular-nums}
+#video-play{display:grid;place-items:center;width:36px;height:36px;padding:0;flex:none}
+#video-play[aria-label="Play"] path:last-child,#video-play[aria-label="Pause"] path:first-child{display:none}
 .video-timeline input{flex:1;min-width:0;accent-color:var(--accent)}
 #video-controls{padding:16px;font-size:13px}
 #video-concept label{display:block}
@@ -19,5 +21,5 @@ nav a{color:#95a4b2;text-decoration:none;padding:12px 16px;border:1px solid tran
 #video-concept output{float:right;font-variant-numeric:tabular-nums}
 #video-controls input,#video-controls select{display:block;width:100%;padding:8px;margin-top:8px;box-sizing:border-box}
 #video-report{overflow-wrap:anywhere}
-#strategy-help p,#video-spatial p{margin:8px 0 12px;font-size:12px;line-height:1.7;color:#a4b7c5}
+#strategy-help p{margin:8px 0 12px;font-size:12px;line-height:1.7;color:#a4b7c5}
 #strategy-help b{color:#d7e6ef}
