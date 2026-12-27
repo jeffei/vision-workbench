@@ -193,6 +193,10 @@ function showToast(msg){
   toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
 }
 
+function classColor(id){
+  return palette[id % palette.length];
+}
+
 function paint(){
   paintReference();
   if(!source) return;
@@ -203,7 +207,7 @@ function paint(){
   const dets = result.detections || [];
   dets.forEach(d => {
     const [x1, y1, x2, y2] = d.box;
-    const color = palette[d.class_id % palette.length];
+    const color = classColor(d.class_id);
     ctx.strokeStyle = color;
     ctx.fillStyle = color + '22';
     ctx.lineWidth = 2;
@@ -258,7 +262,10 @@ function renderDetections(data, countFrame=true){
 
   // 类别分布
   const counts = Object.create(null);
-  dets.forEach(d => { counts[d.label] = (counts[d.label] || 0) + 1; });
+  dets.forEach(d => {
+    counts[d.label] ??= {count:0, color:classColor(d.class_id)};
+    counts[d.label].count++;
+  });
   const classes = Object.keys(counts);
   $('categories').textContent = classes.length;
   const bars = $('bars');
@@ -266,13 +273,13 @@ function renderDetections(data, countFrame=true){
   if(!classes.length){
     bars.innerHTML = '<p class="empty">未识别到任何目标</p>';
   } else {
-    const maxVal = Math.max(...Object.values(counts));
-    classes.forEach((name, i) => {
-      const val = counts[name];
+    const maxVal = Math.max(...classes.map(name => counts[name].count));
+    classes.forEach(name => {
+      const {count:val, color} = counts[name];
       const div = document.createElement('div');
       div.className = 'bar-row';
       const pct = (val / maxVal * 100).toFixed(0);
-      div.innerHTML = `<span class="bar-label"></span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${palette[i % palette.length]}"></div></div><span class="bar-val">${val}</span>`;
+      div.innerHTML = `<span class="bar-label"></span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div><span class="bar-val">${val}</span>`;
       div.querySelector('.bar-label').textContent=name;
       bars.appendChild(div);
     });
