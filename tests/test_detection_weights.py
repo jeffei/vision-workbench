@@ -12,6 +12,12 @@ from detection import LEGACY_MODELS, catalog, required_files, weights
 
 
 class DetectionWeights(unittest.TestCase):
+    def test_legacy_text_models_use_mobileclip_from_models(self):
+        models = Path(__file__).resolve().parents[1] / 'models'
+        for model in LEGACY_MODELS:
+            self.assertEqual(required_files(model)['text'],
+                             [models / f'{model}-seg.pt', models / 'mobileclip_blt.pt'])
+
     @patch('detection.weights.subprocess.run')
     def test_catalog_never_downloads_and_covers_all_checkpoints(self, run):
         files = set()

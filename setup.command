@@ -22,8 +22,8 @@ if [[ ! -f models/mobileclip_blt.pt ]]; then
     mv models/mobileclip_blt.pt.part models/mobileclip_blt.pt
   fi
 fi
-# THU-MIG YOLOE resolves this fixed filename from the server's working directory.
-if [[ ! -e mobileclip_blt.pt && ! -L mobileclip_blt.pt ]]; then
-  ln -s models/mobileclip_blt.pt mobileclip_blt.pt
+# Remove only the compatibility link created by older installers.
+if [[ -L mobileclip_blt.pt && "$(readlink mobileclip_blt.pt)" == models/mobileclip_blt.pt ]]; then
+  unlink mobileclip_blt.pt
 fi
 echo '安装完成，请双击 start.command 启动。'

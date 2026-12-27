@@ -36,7 +36,7 @@
 
 关系模型首次使用时会将旧版 `vendor/relate-anything/deploy/dist/<模型 ID>/relateanything.onnx` 移到对应模型目录，复用已有权重。子模块自带的词表和元数据保留原件，模型目录缺少配套文件时优先从子模块复制。新权重及下载临时文件写入 `models/`。
 
-`setup.command` 将 MobileCLIP 权重放到 `models/mobileclip_blt.pt`，并在根目录创建相对符号链接，供 YOLOE 通过原路径加载。
+YOLOE-v8 和 YOLOE-11 通过 `detection/mobileclip_encoder.py` 直接加载 `models/mobileclip_blt.pt`。升级时，`setup.command` 会迁移旧版根目录中的权重文件，并移除旧安装脚本创建的兼容链接。
 
 此前清理的历史产物和旧预测结果保存在项目同级的 `yoloe-cleanup-backup-20261107-000046/`，其中 `manifest.json` 记录原路径和字节数。备份不属于仓库。
 

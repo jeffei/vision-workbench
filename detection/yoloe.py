@@ -33,6 +33,9 @@ def text_embeddings(detector, names):
     variant = detector.model.args.get('text_model')
     if text_encoder is not None and encoder_variant == variant:
         detector.model.clip_model = text_encoder
+    elif variant == 'mobileclip:blt':
+        from .mobileclip_encoder import MobileCLIPBLT
+        detector.model.clip_model = MobileCLIPBLT(next(detector.model.parameters()).device)
     embeddings = detector.model.get_text_pe(names, cache_clip_model=True)
     text_encoder = detector.model.clip_model
     encoder_variant = variant

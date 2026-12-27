@@ -60,7 +60,7 @@ All detectors return boxes in original image coordinates. The model name in the 
 | `wedetect-large` | [wedetect_large.pth](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_large.pth) (text only) | [wedetect_large_uni.pth](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_large_uni.pth) |
 | `wedetect-ref-2b` | [WeDetect-Ref-2B](https://huggingface.co/fushh7/WeDetect-Ref-2B/tree/d79695fa03293cd815a6c52343d41a6fb29e65e1) + [WeDetect-Base-Uni](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_base_uni.pth) | — |
 
-YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn class names into embeddings. The setup script stores `models/mobileclip_blt.pt` and creates a relative symlink at the project root for the original YOLOE loader. [Official MobileCLIP repository](https://github.com/apple/ml-mobileclip)
+YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn class names into embeddings. The workbench loads `models/mobileclip_blt.pt` directly, independent of the server's working directory. [Official MobileCLIP repository](https://github.com/apple/ml-mobileclip)
 
 #### Locating an object by description
 

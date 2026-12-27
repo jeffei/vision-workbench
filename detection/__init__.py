@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from . import weights
 
 ROOT = Path(__file__).resolve().parents[1]
+MOBILECLIP_BLT = ROOT / 'models/mobileclip_blt.pt'
 DEFAULT_MODEL = 'yoloe-v8s'
 LEGACY_MODELS = {f'yoloe-{family}{size}': f'YOLOE-{family}-{size.upper()}'
                    for family in ('v8', '11') for size in ('s', 'm', 'l')}
@@ -57,7 +58,7 @@ def required_files(model_id):
     if model_id in YOLOE_26:
         runtime = deps / 'ultralytics/__init__.py'
         return {'text': [runtime, base, models / 'mobileclip2_b.ts'], 'visual': [runtime, base], 'free': [runtime, free]}
-    return {'text': [base, ROOT / 'mobileclip_blt.pt'], 'visual': [base], 'free': [base, free]}
+    return {'text': [base, MOBILECLIP_BLT], 'visual': [base], 'free': [base, free]}
 
 
 def catalog():

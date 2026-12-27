@@ -2,7 +2,6 @@
 import io
 import json
 import math
-import os
 import threading
 import time
 from typing import Optional
@@ -14,7 +13,6 @@ from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 import detection
 from detection import DEFAULT_MODEL, ROOT, predict
 
-os.chdir(ROOT)  # Official MobileCLIP resolves its checkpoint from the working directory.
 app = FastAPI(title="视界 · 智能视觉演示中心")
 lock = threading.Lock()
 
@@ -78,7 +76,7 @@ def read_image(upload):
 
 @app.get('/api/health')
 def health():
-    return {'ready': (ROOT / 'models/yoloe-v8s-seg.pt').exists() and (ROOT / 'mobileclip_blt.pt').exists(),
+    return {'ready': all(path.is_file() for path in detection.required_files(DEFAULT_MODEL)['text']),
             'loaded': detection.loaded(), 'model': detection.MODELS[DEFAULT_MODEL], 'device': 'CPU',
             'models': detection.catalog(), 'download': detection.weights.progress(),
             'prompt_free_ready': (ROOT / 'models/yoloe-v8s-seg-pf.pt').exists(),

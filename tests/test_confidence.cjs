@@ -95,6 +95,35 @@ test('dense detections keep all boxes and prefer the more confident overlapping 
  assert.deepEqual(p.read('labels'),['boat 80%']);
  assert.equal(p.read('result.detections[0].confidence'),.4);
 });
+test('visual prompts show both bus.jpg bollard scores when the upper labels collide',()=>{
+ const p=page();
+ p.run(`
+   source={};$('boxes').checked=true;
+   Object.assign(canvas,{width:810,height:1080,clientWidth:942,clientHeight:396});
+   const labels=[];
+   Object.assign(ctx,{clearRect(){},drawImage(){},strokeRect(){},
+     measureText(t){return {width:t.length>4?200:70}},
+     fillRect(x,y,w,h){if(this.fillStyle.length===7)labels.push({x,y,w,h})},
+     fillText(t){labels[labels.length-1].text=t}});
+   result={prompt_mode:'visual',detections:[
+     {label:'object0',confidence:.9408,class_id:0,box:[426,661,460,760]},
+     {label:'object0',confidence:.9386,class_id:0,box:[659,626,687,714]}
+   ]};
+ `);
+ for(const [left,right,expected] of [
+  [.9408,.9386,['object0 94%','object0 94%']],
+  [.6823,.814,['object0 81%','object0 68%']]
+ ]){
+  p.run(`labels.length=0;result.detections[0].confidence=${left};result.detections[1].confidence=${right};drawDetections()`);
+  const labels=p.read('labels');
+  assert.deepEqual(labels.map(r=>r.text),expected);
+  const [a,b]=labels;
+  assert.ok(a.x+a.w<=b.x || b.x+b.w<=a.x || a.y+a.h<=b.y || b.y+b.h<=a.y);
+  for(const r of labels)assert.ok(r.x>=0 && r.x+r.w<=810 && r.y>=0 && r.y+r.h<=1080);
+ }
+ p.run("labels.length=0;ctx.measureText=t=>({width:t.includes(' ')?900:70});drawDetections()");
+ assert.deepEqual(p.read('labels.map(r=>r.text)'),['81%','68%']);
+});
 test('distribution bars match box colors even when filtering removes the first class',()=>{
  const p=page();
  p.run(`

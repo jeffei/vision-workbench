@@ -298,20 +298,36 @@ function paint(){
 
   // Keep every box, giving higher-confidence labels first choice of space.
   const labels = [];
+  const visual = result.prompt_mode === 'visual';
+  const height = 18 * scale;
   for(const d of [...dets].sort((a,b)=>b.confidence-a.confidence)){
-    const [x1, y1] = d.box;
+    const [x1, y1, x2, y2] = d.box;
     const name = result.prompt_mode==='ref' && d.label.length>20 ? d.label.slice(0,20)+'…' : d.label;
-    const label = `${name} ${(d.confidence * 100).toFixed(0)}%`;
-    const tw = ctx.measureText(label).width;
-    const x = Math.max(0, Math.min(x1, canvas.width - tw - 8 * scale));
-    const y = Math.max(0, y1 - 18 * scale);
-    const right = x + tw + 8 * scale, bottom = y + 18 * scale;
-    if(labels.some(r=>x<r.right && right>r.x && y<r.bottom && bottom>r.y))continue;
-    labels.push({x,y,right,bottom});
-    ctx.fillStyle = classColor(d.class_id);
-    ctx.fillRect(x, y, right-x, bottom-y);
-    ctx.fillStyle = '#080d13';
-    ctx.fillText(label, x + 4 * scale, y + 13 * scale);
+    const score = `${(d.confidence * 100).toFixed(0)}%`;
+    const full = `${name} ${score}`;
+    // Visual prompts share one class. Try other corners, then just the score.
+    for(const label of visual ? [full,score] : [full]){
+      const width = ctx.measureText(label).width + 8 * scale;
+      if(visual && width > canvas.width)continue;
+      const left = Math.max(0, Math.min(x1, canvas.width - width));
+      const above = Math.max(0, y1 - height);
+      const positions = [[left,above]];
+      if(visual){
+        const right = Math.max(0, x2 - width);
+        const below = Math.min(y2, canvas.height - height);
+        positions.push([right,above], [left,below], [right,below]);
+      }
+      const position = positions.find(([x,y])=>!labels.some(r=>
+        x<r.right && x+width>r.x && y<r.bottom && y+height>r.y));
+      if(!position)continue;
+      const [x,y] = position;
+      labels.push({x,y,right:x+width,bottom:y+height});
+      ctx.fillStyle = classColor(d.class_id);
+      ctx.fillRect(x, y, width, height);
+      ctx.fillStyle = '#080d13';
+      ctx.fillText(label, x + 4 * scale, y + 13 * scale);
+      break;
+    }
   }
 }
 
