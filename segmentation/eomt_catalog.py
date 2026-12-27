@@ -1,6 +1,5 @@
-from pathlib import Path
+from . import ROOT
 
-ROOT = Path(__file__).resolve().parent
 WEIGHTS = ROOT / 'models/eomt'
 PYTHON = ROOT / '.venv-eomt/bin/python'
 SOURCE = ROOT / 'vendor/eomt'

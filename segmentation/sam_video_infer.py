@@ -5,7 +5,7 @@ import sys
 
 import torch
 
-from segment import ROOT, SAM2_CHECKPOINT, SAM3_CHECKPOINT, encode_mask
+from . import ROOT, SAM2_CHECKPOINT, SAM3_CHECKPOINT, encode_mask
 
 
 def sam2_frames(folder, prompts):

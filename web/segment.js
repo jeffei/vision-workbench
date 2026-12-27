@@ -69,6 +69,7 @@
       const s=Math.min(1,1600/Math.max(next.naturalWidth,next.naturalHeight));const input=document.createElement('canvas');input.width=Math.round(next.naturalWidth*s);input.height=Math.round(next.naturalHeight*s);input.getContext('2d').drawImage(next,0,0,input.width,input.height);
       const converted=await new Promise(r=>input.toBlob(r,'image/png'));if(version!==loadVersion)return;
       loadedExample=example;
+      if(!example)$('sam-example').selectedIndex=-1;
       if($('sam-model').value==='sam3'&&conceptExamples[example])$('sam-text').value=conceptExamples[example][0];
       showPresets();
       image=input;blob=converted;canvas.width=input.width;canvas.height=input.height;points=[];labels=[];box=null;history=[];clearResult();$('file-name').textContent=name;$('sam-resolution').textContent=$('size').textContent=`${input.width} × ${input.height}`;update();if(s<1)toast('图片已等比缩小至最长边 1600 像素，导出使用此尺寸');
@@ -165,7 +166,6 @@
   $('sam-model').onchange=configureModel;
   $('sam-text').oninput=()=>{clearResult();paint();};
   $('sam-example').onchange=()=>sample().catch(e=>toast(e.message));
-  $('sam-sample').onclick=()=>sample().catch(e=>toast(e.message));
   $('sam-upload').onclick=()=>$('sam-file').click();$('sam-file').onchange=e=>{const f=e.target.files[0];if(f){if(f.size>20*1024*1024)toast('图片不能超过 20 MB');else load(f,f.name).catch(e=>toast(e.message));}e.target.value='';};
   $('undo').onclick=()=>{const previous=history.pop();if(previous){({points,labels,box}=previous);clearResult();update();}};
   $('clear').onclick=()=>{remember();points=[];labels=[];box=null;clearResult();update();};

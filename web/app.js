@@ -1,8 +1,41 @@
 const $ = id => document.getElementById(id);
 const palette = ['#50e5c2','#58bdff','#d39aff','#f5cf70','#fa86a2','#9bde73'];
 const scenes = {
-  'bus.jpg': {image:'/assets/street.jpg', classes:'person, bus, car, bicycle, traffic light'},
-  'zidane.jpg': {image:'/assets/sports.jpg', classes:'person, tie'},
+  'bus.jpg': {group:'Ultralytics', recommended:'YOLOE-26-S', image:'/assets/street.jpg',
+    ref:'公交车前，穿黑色外套、戴墨镜的男人', en:'person, bus, car, bicycle, traffic light', zh:'人，公共汽车，汽车，自行车，交通灯'},
+  'zidane.jpg': {group:'Ultralytics', recommended:'YOLOE-26-S', image:'/assets/sports.jpg',
+    ref:'伸出手臂指向右边的人', en:'person, tie', zh:'人，领带'},
+  'horses.jpg': {group:'YOLOE-26 · COCO8-seg', recommended:'YOLOE-26-S', note:'留意远处的观众和前景花盆',
+    ref:'骑着黑马的人', en:'person, horse, potted plant', zh:'人，马，盆栽'},
+  'elephants.jpg': {group:'YOLOE-26 · COCO8-seg', recommended:'WeDetect-Base', note:'树叶遮挡了大象，试试文本提示',
+    ref:'左边驮着游客的大象', en:'elephant, person', zh:'大象，人'},
+  'bedroom.jpg': {image:'/assets/detect/bedroom.jpeg', group:'WeDetect', recommended:'WeDetect-Base', note:'找找床边的鞋和闹钟',
+    ref:'the alarm clock on the right side of the bed',
+    en:'bed, shoe, clock, pillow, lamp, picture, vase, chair, curtain', zh:'床，鞋，闹钟，枕头，台灯，装饰画，花瓶，椅子，窗帘'},
+  'snowboard.jpg': {group:'WeDetect', recommended:'WeDetect-Base', note:'区分护目镜、头盔和手套',
+    ref:'滑雪者戴着的护目镜', en:'snowboard, helmet, goggles, glove, snowboard boot, person', zh:'滑雪板，头盔，护目镜，手套，滑雪靴，人'},
+  'wildlife.jpg': {group:'WeDetect', recommended:'WeDetect-Base', note:'对比相近物种的分类结果',
+    ref:'左边抱着树干的动物',
+    en:'quoll, emu, kangaroo, koala, quokka, platypus, dingo, shark, numbat', zh:'袋鼬，鸸鹋，袋鼠，考拉，短尾矮袋鼠，鸭嘴兽，澳洲野犬，鲨鱼，袋食蚁兽'},
+  'boats.jpg': {group:'Ultralytics · 俯视小目标', recommended:'WeDetect-Base', note:'漏检时可将置信度阈值降至 0.05',
+    ref:'停在左侧红色屋顶旁的船', en:'boat, ship, yacht', zh:'船，游艇，帆船'},
+  'airport.jpg': {group:'Ultralytics · 俯视小目标', recommended:'WeDetect-Base', note:'漏检时可将置信度阈值降至 0.05',
+    ref:'停在航站楼最左侧的飞机', en:'airplane, truck, car, bus', zh:'飞机，卡车，汽车，公共汽车'},
+  'backpack.jpg': {group:'WeDetect-Ref · RefCOCOg', recommended:'WeDetect-Ref-2B', note:'穿深绿色连帽衫的骑行者背着的蓝色双肩包 · Ref 建议阈值 0.25',
+    ref:'the all blue backpack that the man with a dark green textured hoodie is wearing',
+    en:'person, backpack, bicycle, helmet, bus', zh:'人，双肩包，自行车，头盔，公交车'},
+  'zebras.jpg': {group:'WeDetect-Ref · RefCOCOg', recommended:'WeDetect-Ref-2B', note:'右侧正在低头吃草、身边没有其他动物的斑马 · Ref 建议阈值 0.25',
+    ref:'the zebra eating grass on the right that is not next to any animals',
+    en:'zebra, grass, tree', zh:'斑马，草地，树'},
+  'skaters.jpg': {group:'WeDetect-Ref · RefCOCOg', recommended:'WeDetect-Ref-2B', note:'戴绿帽、穿白衣，拿着滑板看手机的男子 · Ref 建议阈值 0.70',
+    ref:'the man in the green hat and white shirt using his phone and holding a skateboard',
+    en:'person, skateboard, cell phone, hat', zh:'人，滑板，手机，帽子'},
+  'giraffes.jpg': {group:'WeDetect-Ref · RefCOCOg', recommended:'WeDetect-Ref-2B', note:'找出左边有两只、右边有一只的长颈鹿 · Ref 建议阈值 0.30',
+    ref:'the giraffe standing to the right of two giraffes and to the left of one giraffe',
+    en:'giraffe, building, fence', zh:'长颈鹿，建筑，围栏'},
+  'bears.jpg': {group:'WeDetect-Ref · RefCOCOg', recommended:'WeDetect-Ref-2B', note:'坐在大熊腿上、系着粉色蝴蝶结的小熊 · Ref 建议阈值 0.60',
+    ref:'a small blonde teddy bear with a pink bow sitting in the lap of a larger teddy bear',
+    en:'teddy bear, bench, hat, bow', zh:'泰迪熊，长椅，帽子，蝴蝶结'},
 };
 let scene = 'bus.jpg', source = null, result = null, busy = false, running = false, isVideo = false;
 let sourceVersion = 0;
@@ -13,12 +46,52 @@ let promptMode='free', drawingTool='box', regions=[], draft=null, referenceImage
 let importedReference=null, importedReferenceFile=null, referenceLoad=0;
 let modelCatalog=[], trainingNames=[], trainingFrames=new Map();
 let detectionCandidates=null;
+let language='en', classInputs={};
+
+function selectedModel(){
+  return modelCatalog.find(item=>item.id===$('model-select').value);
+}
+
+function fileSize(bytes){
+  return bytes>=1e9 ? `${(bytes/1e9).toFixed(2)} GB` : `${Math.ceil(bytes/1e6)} MB`;
+}
 
 function updateModelState(){
-  const selected=modelCatalog.find(item=>item.id===$('model-select').value);
+  const selected=selectedModel();
   if(!selected)return;
-  const available=selected.installed&&(promptMode!=='free'||selected.pf_installed);
-  $('model-state').textContent=available?'权重已就绪 · 本机 CPU':'首次检测将下载官方权重';
+  const available=selected.ready_modes.includes(promptMode);
+  const bytes=selected.download_bytes?.[promptMode];
+  $('model-state').textContent=available?'权重已就绪 · 本机 CPU':
+    bytes?`首次检测下载约 ${fileSize(bytes)}`:
+    selected.auto_download?'首次检测将下载官方权重':'请运行 detection/setup.command';
+  const suffix=promptMode==='free'?(language==='zh'?'-Uni':'-PF'):'';
+  $('scenario-name').textContent=selected.label+suffix;
+  $('scenario-description').textContent={free:language==='zh'?'无提示 · 中文词表':'无提示 · 英文词表',
+    text:language==='zh'?'文本提示 · 中文类别':'文本提示 · 英文类别',visual:'视觉提示 · 矩形框或手绘轮廓',
+    ref:'指代表达 · WeDetect-Base-Uni 候选框'}[promptMode];
+}
+
+function changeDetector(){
+  const selected=selectedModel();
+  const ref=selected.modes.includes('ref');
+  if(!ref){
+    classInputs[language]=$('classes').value;
+    language=selected.language;
+    $('classes').value=classInputs[language]??scenes[scene][language];
+    $('classes-hint').textContent=language==='zh'?'中文名称，以逗号分隔':'英文名称，以逗号分隔';
+    updatePromptTags();
+  }
+  const menu=$('prompt-select');
+  for(const item of menu.options){
+    item.disabled=item.hidden=!selected.modes.includes(item.value);
+    if(item.value==='text')item.textContent=language==='zh'?'中文文本提示':'文本提示';
+  }
+  $('prompt-hint').textContent=ref?'用一句中英文描述定位目标':language==='en'?'选择模型理解目标的方式':
+    selected.modes.includes('free')?'支持中文类别和无提示检测':'仅支持中文文本提示';
+  $('free-description').textContent=language==='zh' && selected.modes.includes('free')?
+    `使用 ${selected.label}-Uni 提取候选框，再匹配内置中文词表。`:
+    '使用官方 Prompt-Free 权重与内置词表识别画面中的目标，无需输入名称或画框。';
+  setPromptMode(selected.modes.includes(promptMode)?promptMode:selected.modes[0]);
 }
 
 function updateTrainingCount(){
@@ -55,9 +128,9 @@ function setPromptMode(mode){
   const sidebar=document.querySelector('#see-view aside');
   const parameters=sidebar.querySelector('.parameters');
   if(mode==='free')sidebar.append(parameters);else sidebar.prepend(parameters);
-  for(const value of ['text','visual','free'])$(value+'-settings').classList.toggle('hidden',value!==mode);
-  $('prompt-mode-label').textContent={text:'TEXT PROMPT',visual:'VISUAL PROMPT',free:'PROMPT-FREE'}[mode];
-  $('reference-panel').classList.toggle('hidden',mode!=='visual');updateModelState();clearResults();
+  for(const value of ['text','visual','free','ref'])$(value+'-settings').classList.toggle('hidden',value!==mode);
+  $('prompt-mode-label').textContent={text:'TEXT PROMPT',visual:'VISUAL PROMPT',free:'PROMPT-FREE',ref:'REFERRING EXPRESSION'}[mode];
+  $('reference-panel').classList.toggle('hidden',mode!=='visual');updateModelState();clearTraining();clearResults();
   if(mode==='visual'&&!referenceImage&&!referenceExternal)useCurrentReference();else paint();
 }
 
@@ -122,6 +195,9 @@ function drawRegions(c, width){
 function clearResults(){
   result = null;
   detectionCandidates = null;
+  frames = 0;
+  $('frame-count').textContent = '0 帧已分析';
+  $('mode').textContent = '等待检测';
   $('count').textContent = '—';
   $('categories').textContent = '—';
   $('latency').textContent = '—';
@@ -132,12 +208,15 @@ function clearResults(){
 }
 
 function stop(){
+  if(busy && promptMode==='ref') revision++;
   running = false;
   busy = false;
+  $('ref-query').readOnly = false;
+  $('detect-example').disabled = $('model-select').disabled = false;
   if(isVideo){ video.pause(); }
   $('run').classList.remove('running');
   $('run').querySelector('span').textContent = '开始检测';
-  $('mode').textContent = '等待检测';
+  if($('mode').textContent==='正在检测...')$('mode').textContent = '等待检测';
   $('loading').classList.add('hidden');
 }
 
@@ -146,7 +225,7 @@ async function loadScene(s){
   const version = ++sourceVersion;
   const cfg = scenes[s];
   const im = new Image();
-  im.src = cfg.image;
+  im.src = cfg.image || '/assets/detect/' + s;
   try {
     await im.decode();
   } catch {
@@ -166,9 +245,11 @@ async function loadScene(s){
   canvas.height = im.naturalHeight;
   $('media-kind').textContent = '图片';
   $('filename').textContent = s;
-  $('source-note').textContent = 'YOLOE 官方示例';
+  $('source-note').textContent = cfg.note ? `${cfg.group} · ${cfg.note}` : 'Ultralytics 官方示例';
   $('resolution').textContent = `${im.naturalWidth} × ${im.naturalHeight}`;
-  $('classes').value = cfg.classes;
+  classInputs = {};
+  $('classes').value = cfg[language];
+  $('ref-query').value = cfg.ref;
   updatePromptTags();
   clearTraining();
   if(!referenceExternal) useCurrentReference();
@@ -178,7 +259,7 @@ async function loadScene(s){
 function updatePromptTags(){
   const tags = $('prompt-tags');
   tags.innerHTML = '';
-  $('classes').value.split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
+  $('classes').value.split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(name => {
     const span = document.createElement('span');
     span.textContent = name;
     tags.appendChild(span);
@@ -205,6 +286,9 @@ function paint(){
 
   if(!result || !$('boxes').checked) return;
   const dets = result.detections || [];
+  const scale = Math.max(1, canvas.width / (canvas.clientWidth || canvas.width),
+    canvas.height / (canvas.clientHeight || canvas.height));
+  ctx.font = `bold ${12 * scale}px sans-serif`;
   dets.forEach(d => {
     const [x1, y1, x2, y2] = d.box;
     const color = classColor(d.class_id);
@@ -213,15 +297,25 @@ function paint(){
     ctx.lineWidth = 2;
     ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-
-    const label = `${d.label} ${(d.confidence * 100).toFixed(0)}%`;
-    ctx.font = 'bold 11px sans-serif';
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = color;
-    ctx.fillRect(x1, Math.max(0, y1 - 18), tw + 8, 18);
-    ctx.fillStyle = '#080d13';
-    ctx.fillText(label, x1 + 4, Math.max(12, y1 - 5));
   });
+
+  // Keep every box, giving higher-confidence labels first choice of space.
+  const labels = [];
+  for(const d of [...dets].sort((a,b)=>b.confidence-a.confidence)){
+    const [x1, y1] = d.box;
+    const name = result.prompt_mode==='ref' && d.label.length>20 ? d.label.slice(0,20)+'…' : d.label;
+    const label = `${name} ${(d.confidence * 100).toFixed(0)}%`;
+    const tw = ctx.measureText(label).width;
+    const x = Math.max(0, Math.min(x1, canvas.width - tw - 8 * scale));
+    const y = Math.max(0, y1 - 18 * scale);
+    const right = x + tw + 8 * scale, bottom = y + 18 * scale;
+    if(labels.some(r=>x<r.right && right>r.x && y<r.bottom && bottom>r.y))continue;
+    labels.push({x,y,right,bottom});
+    ctx.fillStyle = classColor(d.class_id);
+    ctx.fillRect(x, y, right-x, bottom-y);
+    ctx.fillStyle = '#080d13';
+    ctx.fillText(label, x + 4 * scale, y + 13 * scale);
+  }
 }
 
 function applyVisualLabel(data){
@@ -257,6 +351,7 @@ function renderDetections(data, countFrame=true){
   const dets = data.detections || [];
   $('count').textContent = dets.length;
   $('latency').textContent = data.inference_ms;
+  $('scenario-name').textContent = data.model;
   $('result-origin').textContent = `模型推理耗时 ${data.inference_ms} ms · ${data.model}`;
   $('frame-count').textContent = `${countFrame?++frames:frames} 帧已分析`;
 
@@ -304,8 +399,13 @@ function renderDetections(data, countFrame=true){
 
 async function detectCurrentFrame(){
   if(!source) return;
+  if(promptMode==='ref'&&!$('ref-query').value.trim()){showToast('请先输入目标描述');return;}
+  if(promptMode==='text'&&!$('classes').value.replace(/[,，]/g,'').trim()){showToast('请先输入目标类别');return;}
   if(promptMode==='visual'&&(!referenceImage||!regions.length)){showToast('请先选择参考图并标注目标');return;}
+  const requestRevision=revision;
+  $('ref-query').readOnly = promptMode==='ref';
   busy = true;
+  $('detect-example').disabled = $('model-select').disabled = true;
   $('loading').classList.remove('hidden');
   $('mode').textContent = '正在检测...';
 
@@ -318,19 +418,21 @@ async function detectCurrentFrame(){
     imageBlob = await new Promise(r => capture.toBlob(r, 'image/jpeg', 0.9));
   } else if($('file').files[0]){
     imageBlob = $('file').files[0];
-  } else if(scenes[scene].image){
-    imageBlob = await fetch(scenes[scene].image).then(r => r.blob());
+  } else {
+    imageBlob = await fetch(source.src).then(r => r.blob());
   }
 
   if(!imageBlob){
     busy = false;
+    $('detect-example').disabled = $('model-select').disabled = false;
     $('loading').classList.add('hidden');
     showToast('请先导入图片或视频');
     return;
   }
 
   formData.append('file', imageBlob, 'frame.jpg');
-  formData.append('classes', $('classes').value);
+  if(promptMode==='ref')formData.append('query', $('ref-query').value.trim());
+  else formData.append('classes', $('classes').value);
   // Cache candidates down to the slider minimum; display filtering stays local.
   formData.append('confidence', '0.05');
   formData.append('prompt_mode', promptMode);
@@ -343,6 +445,23 @@ async function detectCurrentFrame(){
     }
   }
 
+  const bytes=selectedModel()?.download_bytes?.[promptMode];
+  const title=$('loading').querySelector('b'), hint=$('loading').querySelector('small');
+  title.textContent=bytes?'正在下载模型权重':'正在理解画面';
+  hint.textContent=bytes?`约 ${fileSize(bytes)} · 下载并校验后自动检测`:
+    promptMode==='ref'?'正在匹配目标描述，本机 CPU 推理可能需要数十秒':'首次加载模型或构建无提示词表可能需要较长时间';
+  const progress=bytes && setInterval(async ()=>{
+    const state=await fetch('/api/health').then(r=>r.json()).catch(()=>null);
+    if(!state || !busy || requestRevision!==revision)return;
+    const d=state.download;
+    if(d){
+      title.textContent=d.received===d.total?'正在校验权重':'正在下载模型权重';
+      hint.textContent=`${d.file} · ${Math.floor(100*d.received/d.total)}% / ${fileSize(d.total)}`;
+    }else if(state.models.find(m=>m.id===formData.get('model_id')).ready_modes.includes(promptMode)){
+      title.textContent='正在理解画面';
+      hint.textContent='权重已就绪，正在本机加载模型并检测';
+    }
+  },1000);
   try {
     const res = await fetch('/api/detect', {method: 'POST', body: formData});
     if(!res.ok){
@@ -350,6 +469,7 @@ async function detectCurrentFrame(){
       throw new Error(err.detail || `HTTP ${res.status}`);
     }
     const data = await res.json();
+    if(requestRevision!==revision)return;
     renderDetections(data);
     recordTraining(imageBlob, data);
     $('mode').textContent = '检测完成';
@@ -358,7 +478,16 @@ async function detectCurrentFrame(){
     showToast(`检测失败: ${e.message}`);
     $('mode').textContent = '检测异常';
   } finally {
+    if(progress){
+      clearInterval(progress);
+      const state=await fetch('/api/health').then(r=>r.json()).catch(()=>null);
+      if(state){
+        modelCatalog=state.models;
+        updateModelState();
+      }
+    }
     busy = false;
+    $('detect-example').disabled = $('model-select').disabled = false;
     $('loading').classList.add('hidden');
   }
 }
@@ -511,17 +640,24 @@ window.addEventListener('DOMContentLoaded', async () => {
       sel.appendChild(opt);
     });
     $('connection').innerHTML = '<i></i>已连接';
-    updateModelState();
+    changeDetector();
   }).catch(() => {
     $('connection').innerHTML = '<i style="background:#fa86a2"></i>未连接';
   });
 
-  $('model-select').addEventListener('change', updateModelState);
-  $('detect-sample').addEventListener('click', () => loadScene($('detect-example').value));
+  $('model-select').addEventListener('change', changeDetector);
+  for(const [name, cfg] of Object.entries(scenes)){
+    $('detect-example').add(new Option(`${name}(${cfg.recommended})`, name));
+  }
+  $('detect-example').addEventListener('change', e => loadScene(e.target.value));
   $('prompt-select').addEventListener('change', e => setPromptMode(e.target.value));
 
   $('confidence').addEventListener('input', updateConfidence);
+  updateConfidence();
   $('classes').addEventListener('input', updatePromptTags);
+  $('ref-query').addEventListener('input', () => {
+    if(detectionCandidates){clearTraining();clearResults();}
+  });
   $('visual-label').addEventListener('input', updateVisualLabel);
 
   $('run').addEventListener('click', toggleRun);
@@ -532,6 +668,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     const version = ++sourceVersion;
     if(objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(file);
+    $('detect-example').selectedIndex = -1;
+    $('ref-query').value = '';
     $('filename').textContent = file.name;
     $('source-note').textContent = '客户本地素材';
     stop();

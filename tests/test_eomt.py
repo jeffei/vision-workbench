@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 try:
-    import eomt_infer as worker
+    from segmentation import eomt_infer as worker
 except ModuleNotFoundError as exc:
     if exc.name not in {'models', 'models.eomt', 'torch', 'timm', 'transformers', 'numpy', 'PIL'}:
         raise

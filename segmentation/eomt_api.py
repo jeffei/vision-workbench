@@ -5,7 +5,8 @@ import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from eomt_catalog import PYTHON, ROOT, TASKS, missing_files
+from . import ROOT
+from .eomt_catalog import PYTHON, TASKS, missing_files
 
 
 def create_router(lock, read_image):
@@ -30,8 +31,8 @@ def create_router(lock, read_image):
                 source = Path(folder) / 'image.png'
                 result = Path(folder) / 'result.json'
                 image.save(source)
-                subprocess.run([str(PYTHON), str(ROOT / 'eomt_infer.py'), task, str(source), str(result)],
-                               check=True, timeout=600)
+                subprocess.run([str(PYTHON), '-m', 'segmentation.eomt_infer', task, str(source), str(result)],
+                               cwd=ROOT, check=True, timeout=600)
                 return json.loads(result.read_text())
         except subprocess.TimeoutExpired:
             raise HTTPException(504, '本机 EoMT 推理超时')

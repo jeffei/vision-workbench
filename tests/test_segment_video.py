@@ -8,7 +8,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from PIL import Image
 
-import segment
+import segmentation as segment
 
 
 class VideoTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class VideoTests(unittest.TestCase):
             self.assertEqual((request['text'], request['strategy'], request['threshold']), ('person', 'dynamic', 0.8))
             (folder / 'result.json').write_text('[[{"id":0}],[{"id":0}]]')
 
-        with patch('segment.subprocess.run', side_effect=worker) as run:
+        with patch('segmentation.subprocess.run', side_effect=worker) as run:
             result = self.track(self.frames, 'sam3', '{}', ' person ', strategy='dynamic', threshold=0.8)
         self.assertEqual([f[0]['id'] for f in result['frames']], [0, 0])
         self.assertFalse(Path(run.call_args.kwargs['cwd']).exists())
@@ -64,7 +64,7 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 409)
         self.assertTrue(self.lock.locked())
         self.lock.release()
-        with patch('segment.subprocess.run', side_effect=segment.subprocess.TimeoutExpired('worker', 900)):
+        with patch('segmentation.subprocess.run', side_effect=segment.subprocess.TimeoutExpired('worker', 900)):
             with self.assertRaises(HTTPException) as error:
                 self.track(self.frames, 'sam3', '{}', 'person')
         self.assertEqual(error.exception.status_code, 504)
@@ -78,7 +78,7 @@ class TrackingStrategyTests(unittest.TestCase):
         from unittest.mock import MagicMock
 
         import torch
-        from sam_video_infer import sam3_frames
+        from segmentation.sam_video_infer import sam3_frames
 
         predictor = MagicMock()
         predictor.return_value = iter([

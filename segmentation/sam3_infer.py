@@ -6,7 +6,7 @@ import sys
 import torch
 from ultralytics.models.sam import SAM3Predictor, SAM3SemanticPredictor
 
-from segment import encode_mask
+from . import SAM3_CHECKPOINT, encode_mask
 
 
 class AutomaticSAM3(SAM3Predictor):
@@ -23,10 +23,9 @@ class AutomaticSAM3(SAM3Predictor):
 
 def main(image_path, text, output_path, mode='text'):
     torch.set_num_threads(4)
-    model = Path(__file__).resolve().parent / 'models/sam3.pt'
     predictor_class = AutomaticSAM3 if mode == 'auto' else SAM3SemanticPredictor
     predictor = predictor_class(overrides={
-        'model': str(model), 'task': 'segment', 'mode': 'predict', 'device': 'cpu',
+        'model': str(SAM3_CHECKPOINT), 'task': 'segment', 'mode': 'predict', 'device': 'cpu',
         'imgsz': 644, 'conf': 0.5, 'save': False, 'verbose': False,
     })
     predictor.setup_model()

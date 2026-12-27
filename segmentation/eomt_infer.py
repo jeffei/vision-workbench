@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
-from eomt_catalog import ROOT, SOURCE, TASKS, WEIGHTS
+from .eomt_catalog import SOURCE, TASKS, WEIGHTS
 
 sys.path.insert(0, str(SOURCE))
 from models.eomt import EoMT
@@ -88,7 +88,7 @@ def predict(image, task, net):
     batch = F.pad(pixels, (0, side - width, 0, side - height))[None]
     masks, classes = net(batch)
     masks = F.interpolate(masks[-1], (side, side), mode='bilinear', align_corners=False)[0, :, :height, :width]
-    names = json.loads((ROOT / 'eomt_data' / ('ade20k.json' if task == 'semantic' else 'coco.json')).read_text())
+    names = json.loads((Path(__file__).with_name('eomt_data') / ('ade20k.json' if task == 'semantic' else 'coco.json')).read_text())
     records = []
     for label, mask, score in regions(task, masks, classes[-1][0]):
         # One transparent PNG per region preserves overlaps in instance segmentation.

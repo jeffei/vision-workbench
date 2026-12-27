@@ -12,10 +12,10 @@ from pathlib import Path
 import sys
 import time
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent
+# The isolated EoMT worker imports this package without FastAPI installed.
+ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = ROOT / 'models/sam_vit_b_01ec64.pth'
 _predictor = None
 _image_key = None
@@ -28,6 +28,7 @@ progress = ''
 
 
 def parse_prompts(raw, size, mode):
+    from fastapi import HTTPException
     try:
         value = json.loads(raw)
         points, labels, box = value.get('points', []), value.get('labels', []), value.get('box')
@@ -65,8 +66,16 @@ def sam3_ready():
     return SAM3_CHECKPOINT.is_file() and (SAM3_DEPS / 'ultralytics/models/sam/build_sam3.py').is_file()
 
 
+def _worker_env(directory, model_id):
+    # Workers run in a temporary directory. SAM 3 needs its own Ultralytics before the project.
+    paths = (str(SAM3_DEPS), str(ROOT)) if model_id == 'sam3' else (str(ROOT), os.getenv('PYTHONPATH'))
+    return dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, paths)),
+                YOLO_AUTOINSTALL='false', YOLO_CONFIG_DIR=directory)
+
+
 def predict_sam3(image, mode, text):
     global _predictor, _image_key, _active_model, progress
+    from fastapi import HTTPException
     if not sam3_ready():
         raise HTTPException(503, '请运行 setup-sam3.command 并准备 models/sam3.pt')
     started = time.perf_counter()
@@ -77,10 +86,8 @@ def predict_sam3(image, mode, text):
         source = Path(directory) / 'input.png'
         output = Path(directory) / 'result.json'
         image.save(source)
-        env = dict(os.environ, PYTHONPATH=str(SAM3_DEPS), YOLO_AUTOINSTALL='false',
-                   YOLO_CONFIG_DIR=directory)
-        subprocess.run([sys.executable, str(ROOT / 'sam3_infer.py'), str(source), text, str(output), mode],
-                       cwd=directory, env=env, check=True)
+        subprocess.run([sys.executable, '-m', 'segmentation.sam3_infer', str(source), text, str(output), mode],
+                       cwd=directory, env=_worker_env(directory, 'sam3'), check=True)
         result = json.loads(output.read_text())
     return {**result, 'width': image.width, 'height': image.height, 'model': 'SAM 3',
             'model_id': 'sam3', 'mode': mode, 'text': text,
@@ -89,6 +96,7 @@ def predict_sam3(image, mode, text):
 
 def predict(image, mode, prompts, model_id='sam-vit-b'):
     global _predictor, _image_key, progress, _active_model
+    from fastapi import HTTPException
     import numpy as np
     import torch
     started = time.perf_counter()
@@ -154,6 +162,7 @@ def predict(image, mode, prompts, model_id='sam-vit-b'):
 
 
 def create_router(inference_lock, read_image):
+    from fastapi import APIRouter, File, Form, HTTPException, UploadFile
     router = APIRouter(prefix='/api/segment')
 
     @router.get('/status')
@@ -195,11 +204,8 @@ def create_router(inference_lock, read_image):
                 (folder / 'request.json').write_text(json.dumps({
                     'model': model_id, 'prompts': parsed, 'text': text, 'size': size,
                     'strategy': strategy, 'threshold': threshold}))
-                env = dict(os.environ, YOLO_AUTOINSTALL='false', YOLO_CONFIG_DIR=directory)
-                if model_id == 'sam3':
-                    env['PYTHONPATH'] = str(SAM3_DEPS)
-                subprocess.run([sys.executable, str(ROOT / 'sam_video_infer.py')],
-                               cwd=directory, env=env, check=True, timeout=900)
+                subprocess.run([sys.executable, '-m', 'segmentation.sam_video_infer'],
+                               cwd=directory, env=_worker_env(directory, model_id), check=True, timeout=900)
                 result = json.loads((folder / 'result.json').read_text())
                 if len(result) != len(frames):
                     raise HTTPException(500, '跟踪结果帧数与输入不一致')

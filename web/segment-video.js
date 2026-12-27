@@ -18,7 +18,7 @@
     $('video-undo').disabled=running||!history.length;
     seek.disabled=play.disabled=!frames.length;
     $('video-clear').disabled=running||prompt===empty;
-    for(const id of ['video-load','video-example','video-upload','video-text','video-strategy','video-threshold'])$(id).disabled=loading||running;
+    for(const id of ['video-example','video-upload','video-text','video-strategy','video-threshold'])$(id).disabled=loading||running;
   }
   function draw(){
     const n=Number(seek.value), frame=frames[n];
@@ -73,6 +73,8 @@
   }
   async function load(file){
     const version=++revision, video=document.createElement('video');
+    if(file)$('video-example').selectedIndex=-1;
+    else if(!$('video-example').value)$('video-example').selectedIndex=0;
     const name=file?file.name:$('video-example').value, url=file?URL.createObjectURL(file):'/assets/'+name;
     frames=[];loading=true;reset();state.textContent='正在抽帧';$('video-name').textContent=name;$('video-size').textContent='';
     video.muted=true;video.playsInline=true;video.preload='auto';
@@ -173,7 +175,7 @@
   $('video-undo').onclick=()=>{if(history.length)showPrompt(history.pop());};
   $('video-clear').onclick=()=>edit(empty);
   $('video-text').oninput=reset;
-  $('video-example').onchange=$('video-load').onclick=()=>load();
+  $('video-example').onchange=()=>load();
   $('video-upload').onclick=()=>$('video-file').click();
   $('video-file').onchange=e=>{const file=e.target.files[0];if(file)load(file);e.target.value='';};
   run.onclick=async()=>{

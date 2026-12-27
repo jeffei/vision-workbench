@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 from fastapi import HTTPException
-import segment
+import segmentation as segment
 
 class SegmentTests(unittest.TestCase):
     def test_sam3_auto_needs_no_text_and_keeps_text_mode_validation(self):
