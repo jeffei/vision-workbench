@@ -71,7 +71,7 @@ test('official detection examples have an image, recommended model and bilingual
  const p=page(), scenes=p.read('scenes');
  const refExamples=Object.values(scenes).filter(cfg=>cfg.recommended==='WeDetect-Ref-2B');
  assert.ok(refExamples.length>=3);
- assert.equal(Object.keys(scenes).length,9+refExamples.length);
+ assert.equal(Object.keys(scenes).length,8+refExamples.length);
  for(const [name,cfg] of Object.entries(scenes)){
   assert.ok(fs.existsSync('web'+(cfg.image||'/assets/detect/'+name)),name);
   assert.match(name,/\.jpg$/);

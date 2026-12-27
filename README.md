@@ -60,7 +60,7 @@ All detectors return boxes in original image coordinates. The model name in the 
 | `wedetect-large` | [wedetect_large.pth](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_large.pth) (text only) | [wedetect_large_uni.pth](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_large_uni.pth) |
 | `wedetect-ref-2b` | [WeDetect-Ref-2B](https://huggingface.co/fushh7/WeDetect-Ref-2B/tree/d79695fa03293cd815a6c52343d41a6fb29e65e1) + [WeDetect-Base-Uni](https://huggingface.co/fushh7/WeDetect/blob/main/wedetect_base_uni.pth) | — |
 
-YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn class names into embeddings. The setup script downloads `mobileclip_blt.pt`. [Official MobileCLIP repository](https://github.com/apple/ml-mobileclip)
+YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn class names into embeddings. The setup script stores `models/mobileclip_blt.pt` and creates a relative symlink at the project root for the original YOLOE loader. [Official MobileCLIP repository](https://github.com/apple/ml-mobileclip)
 
 #### Locating an object by description
 
@@ -210,7 +210,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the terminal running; 
 
 - Import a local image or use a bundled example. Detect Anything and the SAM 2 and SAM 3 video modes also accept browser-decodable video such as H.264 MP4.
 - Detect Anything samples frames at 0.5-second intervals and waits for inference. It is not real-time streaming or multi-object tracking.
-- Selecting an **官方示例** immediately shows the image or video. Start detection, relationship analysis or segmentation separately. Try finding riders behind foliage, distinguishing Australian wildlife, or detecting small boats from above. For small objects, lower the threshold toward 0.05 to inspect more candidates. The bilingual prompts are editable suggestions. [Image sources](THIRD_PARTY_NOTICES.md)
+- Selecting an **官方示例** immediately shows the image or video. Start detection, relationship analysis or segmentation separately. Try finding riders behind foliage or detecting small boats from above. For small objects, lower the threshold toward 0.05 to inspect more candidates. The bilingual prompts are editable suggestions. [Image sources](THIRD_PARTY_NOTICES.md)
 - Use English class names for YOLOE, Chinese class names for WeDetect, or one Chinese or English description for WeDetect-Ref-2B. YOLOE visual prompts support boxes and freehand regions on the current image or a separate reference image.
 - Relationship analysis operates on images, considers at most 32 detected entities, and displays at most 24 relationships after filtering. Predicate names remain in the model's original vocabulary.
 - Segmentation accepts images up to 20 MB; the browser resizes to a maximum side of 1,600 pixels. Automatic segmentation uses a CPU-oriented grid and retains at most 40 masks. Masks do not automatically receive semantic labels.
@@ -240,7 +240,9 @@ start.command              Local launcher
 
 Keep `vendor/` after setup. YOLOE, CLIP and MobileCLIP use editable installs from `vendor/yoloe/`. RelateAnything, SAM and SAM 2 import code directly from their submodules. The optional installers also put WeDetect and EoMT code and isolated Python packages under `vendor/`. These files are used during inference and model integration tests.
 
-RelSGG ONNX files are cached alongside their predicate banks and metadata in `vendor/relate-anything/deploy/dist/<model>/`. The downloader preserves existing files. Model weights, local environments, generated results and optional runtime installs are excluded from the main repository. Local example images and video previews are retained to support the UI and tests. See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licenses.
+RelSGG stores ONNX graphs, matching JSON metadata and predicate banks under `models/relsgg/<model-id>/`. PyTorch checkpoints use `models/relsgg/<model-id>.pth`. On first use, an older ONNX graph in `vendor/relate-anything/deploy/dist/<model-id>/` moves to the new location without a download. The submodule keeps its original metadata and banks. New downloads and temporary files go to `models/`.
+
+Model weights, local environments, generated results and optional runtime installs are excluded from the main repository. Local example images and video previews are retained to support the UI and tests. See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licenses.
 
 ## Development and verification
 

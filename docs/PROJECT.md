@@ -29,10 +29,14 @@
 | 功能 | 运行时读取的文件 |
 | --- | --- |
 | 目标检测 | `requirements.txt` 以可编辑模式安装 `vendor/yoloe/` 及其 CLIP、MobileCLIP。无提示检测读取 `tools/ram_tag_list.txt`。YOLOE-26 和 WeDetect 使用 `vendor/detect-deps/`、`vendor/wedetect/` 或 `vendor/wedetect-ref-deps/`。 |
-| 关系识别 | 复用检测模块。随后导入 `vendor/relate-anything/deploy/` 下的推理、后处理代码，读取 `deploy/dist/<模型名>/` 下的词表、校准信息及按需下载的 ONNX 权重。PyTorch 后端另用 `vendor/relate-deps/` 和 `models/relsgg/`。 |
+| 关系识别 | 复用检测模块。从 `vendor/relate-anything/deploy/` 导入推理和后处理代码。ONNX 权重、配套 JSON 和词表放在 `models/relsgg/<模型 ID>/`。PyTorch 权重放在 `models/relsgg/<模型 ID>.pth`，隔离依赖位于 `vendor/relate-deps/`。 |
 | 分割与跟踪 | SAM 和 SAM 2 直接导入 `vendor/segment-anything/` 和 `vendor/sam2/`。SAM 2、SAM 3 的独立依赖放在 `vendor/sam2-deps/`、`vendor/sam3-deps/`。EoMT 使用 `vendor/eomt/` 和 `.venv-eomt/`。 |
 
-模型权重、虚拟环境、可选安装包和 `outputs/` 生成文件均留在本地。安装脚本与各模型的授权要求见 [README](../README.md#quick-start)。关系模型下载器只补齐缺失文件，保留子模块自带的词表与元数据。
+模型权重、虚拟环境、可选安装包和 `outputs/` 生成文件均留在本地。安装脚本与各模型的授权要求见 [README](../README.md#quick-start)。
+
+关系模型首次使用时会将旧版 `vendor/relate-anything/deploy/dist/<模型 ID>/relateanything.onnx` 移到对应模型目录，复用已有权重。子模块自带的词表和元数据保留原件，模型目录缺少配套文件时优先从子模块复制。新权重及下载临时文件写入 `models/`。
+
+`setup.command` 将 MobileCLIP 权重放到 `models/mobileclip_blt.pt`，并在根目录创建相对符号链接，供 YOLOE 通过原路径加载。
 
 此前清理的历史产物和旧预测结果保存在项目同级的 `yoloe-cleanup-backup-20261107-000046/`，其中 `manifest.json` 记录原路径和字节数。备份不属于仓库。
 

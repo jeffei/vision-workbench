@@ -14,8 +14,16 @@ if [[ ! -f models/yoloe-v8s-seg.pt ]]; then
   curl -fL --retry 2 https://huggingface.co/jameslahm/yoloe/resolve/main/yoloe-v8s-seg.pt -o models/yoloe-v8s-seg.pt.part
   mv models/yoloe-v8s-seg.pt.part models/yoloe-v8s-seg.pt
 fi
-if [[ ! -f mobileclip_blt.pt ]]; then
-  curl -fL --retry 2 https://docs-assets.developer.apple.com/ml-research/datasets/mobileclip/mobileclip_blt.pt -o mobileclip_blt.pt.part
-  mv mobileclip_blt.pt.part mobileclip_blt.pt
+if [[ ! -f models/mobileclip_blt.pt ]]; then
+  if [[ -f mobileclip_blt.pt && ! -L mobileclip_blt.pt ]]; then
+    mv mobileclip_blt.pt models/mobileclip_blt.pt
+  else
+    curl -fL --retry 2 https://docs-assets.developer.apple.com/ml-research/datasets/mobileclip/mobileclip_blt.pt -o models/mobileclip_blt.pt.part
+    mv models/mobileclip_blt.pt.part models/mobileclip_blt.pt
+  fi
+fi
+# THU-MIG YOLOE resolves this fixed filename from the server's working directory.
+if [[ ! -e mobileclip_blt.pt && ! -L mobileclip_blt.pt ]]; then
+  ln -s models/mobileclip_blt.pt mobileclip_blt.pt
 fi
 echo '安装完成，请双击 start.command 启动。'

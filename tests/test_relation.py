@@ -15,27 +15,62 @@ DEMO_ACTIONS = ['feeding', 'leading', 'pushing', 'climbing', 'cutting', 'petting
 
 
 class RelationBundle(unittest.TestCase):
-    @patch('relation.progress', '')
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.weights = root / 'models/relsgg'
+        self.dist = root / 'vendor/relate-anything/deploy/dist'
+        paths = patch.multiple(relation, ROOT=root, DIST=self.dist, progress='')
+        paths.start()
+        self.addCleanup(paths.stop)
+
+    def seed_metadata(self, model):
+        source = self.dist / model
+        source.mkdir(parents=True)
+        (source / 'relateanything.json').write_text('{}')
+        (source / 'predicate_bank.npz').write_bytes(b'bank')
+        return source
+
     @patch('relation.subprocess.run')
-    def test_download_only_missing_files_and_preserve_submodule_metadata(self, run):
+    def test_download_only_missing_files_under_models(self, run):
         run.side_effect = lambda command, check: Path(command[-1]).write_bytes(b'download')
+        for item in relation.catalog():
+            model = item['id']
+            if item['backend'] == 'PyTorch':
+                self.assertEqual(relation.checkpoint(model), self.weights / (model + '.pth'))
+                continue
+            with self.subTest(model=model):
+                source = self.seed_metadata(model)
+                expected = self.weights / model
+                bundle = relation.ensure_bundle(model)
+                self.assertEqual(bundle, expected)
+                run.assert_called_once()
+                self.assertEqual(Path(run.call_args.args[0][-1]), expected / 'relateanything.onnx.part')
+                self.assertEqual((bundle / 'relateanything.json').read_text(), '{}')
+                self.assertEqual((bundle / 'predicate_bank.npz').read_bytes(), b'bank')
+                self.assertEqual(relation.checkpoint(model).read_bytes(), b'download')
+                self.assertFalse((source / 'relateanything.onnx').exists())
+                (bundle / 'predicate_bank.npz').unlink()
+                relation.ensure_bundle(model)
+                self.assertEqual((bundle / 'predicate_bank.npz').read_bytes(), b'bank')
+                run.assert_called_once()
+                run.reset_mock()
+
+    @patch('relation.subprocess.run')
+    def test_move_legacy_onnx_without_download_or_changes_to_upstream_metadata(self, run):
         model = relation.DEFAULT_RELATION_MODEL
-        with tempfile.TemporaryDirectory() as tmp, patch.object(relation, 'DIST', Path(tmp)):
-            bundle = Path(tmp) / model
-            bundle.mkdir()
-            metadata = bundle / 'relateanything.json'
-            bank = bundle / 'predicate_bank.npz'
-            metadata.write_text('{}')
-            bank.write_bytes(b'bank')
-            relation.ensure_bundle(model)
-            run.assert_called_once()
-            self.assertEqual(metadata.read_text(), '{}')
-            self.assertEqual(bank.read_bytes(), b'bank')
-            self.assertEqual((bundle / 'relateanything.onnx').read_bytes(), b'download')
-            bank.unlink()
-            relation.ensure_bundle(model)
-            self.assertEqual(bank.read_bytes(), b'download')
-            self.assertEqual(run.call_count, 2)
+        source = self.seed_metadata(model)
+        (source / 'relateanything.onnx').write_bytes(b'legacy')
+        bundle = relation.ensure_bundle(model)
+        self.assertEqual(bundle, self.weights / model)
+        self.assertEqual((bundle / 'relateanything.onnx').read_bytes(), b'legacy')
+        self.assertFalse((source / 'relateanything.onnx').exists())
+        self.assertEqual((source / 'relateanything.json').read_text(), '{}')
+        self.assertEqual((source / 'predicate_bank.npz').read_bytes(), b'bank')
+        self.assertTrue(next(m['installed'] for m in relation.catalog() if m['id'] == model))
+        relation.ensure_bundle(model)
+        run.assert_not_called()
 
 
 class RelationAPI(unittest.TestCase):

@@ -1,6 +1,7 @@
 """Official RelateAnything ONNX and PyTorch models with their own vocabulary and calibration."""
 import gc
 import multiprocessing
+import shutil
 import signal
 import subprocess
 import sys
@@ -43,9 +44,10 @@ progress = ''
 
 
 def checkpoint(model_id):
+    models = ROOT / 'models/relsgg'
     if model_id in TORCH_MODELS:
-        return ROOT / 'models/relsgg' / f'{model_id}.pth'
-    return DIST / model_id / 'relateanything.onnx'
+        return models / f'{model_id}.pth'
+    return models / model_id / 'relateanything.onnx'
 
 
 def backend(model_id):
@@ -64,27 +66,36 @@ def ensure_bundle(model_id):
     global progress
     if model_id not in RELATION_MODELS:
         raise HTTPException(400, '请选择有效的 RelSGG 模型')
-    bundle = DIST / model_id
+    path = checkpoint(model_id)
     if model_id in TORCH_MODELS:
         if not (TORCH_DEPS / 'transformers/__init__.py').is_file():
             raise HTTPException(503, '请运行 setup-relate.command 安装 RelSGG 的 PyTorch 依赖')
         revision, size, digest = TORCH_MODELS[model_id]
-        path = checkpoint(model_id)
         if not path.is_file():
             progress = f'正在下载 {model_id} / model.pth'
             url = f'https://huggingface.co/maelic/{model_id}/resolve/{revision}/model.pth'
             download_verified(path, url, size, digest)
-        return bundle
+        return DIST / model_id
+    # The upstream ONNX loader reads the JSON next to the graph.
+    bundle = path.parent
     bundle.mkdir(parents=True, exist_ok=True)
-    for name in ('predicate_bank.npz', 'relateanything.json', 'relateanything.onnx'):
+    for name in ('predicate_bank.npz', 'relateanything.json', path.name):
         if (bundle / name).is_file():
             continue
-        progress = f'正在下载 {model_id} / {name}'
+        source = DIST / model_id / name
         temporary = bundle / (name + '.part')
         try:
-            subprocess.run(['curl', '-fsSL', '--retry', '2', '--connect-timeout', '20',
-                            '--max-time', '900', f'https://huggingface.co/maelic/{model_id}/resolve/main/{name}',
-                            '-o', str(temporary)], check=True)
+            if source.is_file():
+                if name == path.name:
+                    # Reuse a checkpoint cached by an earlier installation.
+                    shutil.move(source, path)
+                    continue
+                shutil.copyfile(source, temporary)
+            else:
+                progress = f'正在下载 {model_id} / {name}'
+                subprocess.run(['curl', '-fsSL', '--retry', '2', '--connect-timeout', '20',
+                                '--max-time', '900', f'https://huggingface.co/maelic/{model_id}/resolve/main/{name}',
+                                '-o', str(temporary)], check=True)
             temporary.replace(bundle / name)
         except (OSError, subprocess.CalledProcessError) as exc:
             raise HTTPException(503, f'{model_id} 下载失败，请检查网络后重试') from exc
@@ -131,15 +142,14 @@ def _infer(image, detection, model_id, threshold):
     if active_model != model_id:
         head = active_model = None
         gc.collect()
-        bundle = DIST / model_id
         path = checkpoint(model_id)
         if model_id in TORCH_MODELS:
             from .relation_torch import BankRelationHead
             if sha256_file(path) != TORCH_MODELS[model_id][2]:
                 raise ValueError(f'Invalid RelSGG checkpoint: {path.name}')
-            head = BankRelationHead(path, bundle)
+            head = BankRelationHead(path, DIST / model_id)
         else:
-            head = OnnxRelationHead(str(path), str(bundle / 'predicate_bank.npz'), threads=2)
+            head = OnnxRelationHead(str(path), str(path.parent / 'predicate_bank.npz'), threads=2)
         head.set_predicates(head.predicates + DEMO_ACTIONS)
         active_model = model_id
     objects = sorted(detection['detections'], key=lambda d: d['confidence'], reverse=True)[:head.max_boxes]
