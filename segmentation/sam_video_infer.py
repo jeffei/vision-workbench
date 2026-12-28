@@ -5,15 +5,15 @@ import sys
 
 import torch
 
-from . import ROOT, SAM2_CHECKPOINT, SAM3_CHECKPOINT, encode_mask
+from . import ROOT, MODELS, SAM3_CHECKPOINT, encode_mask, sam3_prompts
 
 
-def sam2_frames(folder, prompts):
+def sam2_frames(folder, prompts, model):
     sys.path[:0] = [str(ROOT / 'vendor/sam2-deps'), str(ROOT / 'vendor/sam2')]
     from sam2.build_sam import build_sam2_video_predictor
 
-    predictor = build_sam2_video_predictor('configs/sam2.1/sam2.1_hiera_t.yaml',
-                                           str(SAM2_CHECKPOINT), device='cpu', apply_postprocessing=False)
+    predictor = build_sam2_video_predictor(model.config,
+                                           str(model.path), device='cpu', apply_postprocessing=False)
     state = predictor.init_state(video_path=str(folder))
     points, labels, box = prompts
     predictor.add_new_points_or_box(state, frame_idx=0, obj_id=1, points=points or None,
@@ -22,7 +22,7 @@ def sam2_frames(folder, prompts):
         yield [(obj_id, mask[0].cpu().numpy() > 0) for obj_id, mask in zip(ids, logits)]
 
 
-def sam3_frames(folder, text, size, strategy, threshold):
+def sam3_frames(folder, text, size, strategy, threshold, prompt_mode='text', prompts=None):
     import cv2
     from ultralytics.models.sam.predict import SAM3VideoSemanticPredictor
 
@@ -34,13 +34,27 @@ def sam3_frames(folder, text, size, strategy, threshold):
             writer.write(cv2.imread(str(path)))
     finally:
         writer.release()
-    predictor = SAM3VideoSemanticPredictor(score_threshold_detection=threshold, overrides={
+    overrides = {
         'model': str(SAM3_CHECKPOINT), 'task': 'segment', 'mode': 'predict', 'device': 'cpu',
         'imgsz': 392, 'conf': threshold, 'save': False, 'verbose': False,
-    })
+    }
+    inputs = {'text': [text]} if prompt_mode == 'text' else sam3_prompts(prompts)
+    if prompt_mode == 'prompt':
+        from ultralytics.models.sam.build_sam3 import build_interactive_sam3
+        from ultralytics.models.sam.predict import SAM3VideoPredictor
+        predictor = SAM3VideoPredictor(overrides=overrides)
+        model = build_interactive_sam3(str(SAM3_CHECKPOINT))
+        model.set_binarize(True)
+        predictor.setup_model(model=model)
+        torch.set_num_threads(4)
+        for result in predictor(source=source, stream=True, **inputs):
+            yield [] if result.masks is None else [(1, result.masks.data[0].cpu().numpy() > 0)]
+        return
+
+    predictor = SAM3VideoSemanticPredictor(score_threshold_detection=threshold, overrides=overrides)
     predictor.setup_model()
     torch.set_num_threads(4)
-    stream = predictor(source=source, text=[text], stream=True)
+    stream = predictor(source=source, stream=True, **inputs)
     locked_ids = None
     for index, result in enumerate(stream):
         if index == 0 and strategy == 'locked':
@@ -58,15 +72,14 @@ def sam3_frames(folder, text, size, strategy, threshold):
                if locked_ids is None or int(i) in locked_ids]
 
 
-if __name__ == '__main__':
-    torch.set_num_threads(4)
-    folder = Path.cwd()
-    request = json.loads(Path('request.json').read_text())
+def main(folder):
+    request = json.loads((folder / 'request.json').read_text())
     with torch.inference_mode():
         if request['model'] == 'sam3':
-            frames = sam3_frames(folder, request['text'], request['size'], request['strategy'], request['threshold'])
+            frames = sam3_frames(folder, request['text'], request['size'], request['strategy'], request['threshold'],
+                                  request.get('prompt_mode', 'text'), request.get('prompts'))
         else:
-            frames = sam2_frames(folder, request['prompts'])
+            frames = sam2_frames(folder, request['prompts'], MODELS[request['model']])
         output = []
         for objects in frames:
             masks = []
@@ -75,4 +88,9 @@ if __name__ == '__main__':
                 if record:
                     masks.append({key: record[key] for key in ('id', 'box', 'png')})
             output.append(masks)
-        Path('result.json').write_text(json.dumps(output))
+        (folder / 'result.json').write_text(json.dumps(output))
+
+
+if __name__ == '__main__':
+    torch.set_num_threads(4)
+    main(Path.cwd())

@@ -60,7 +60,7 @@ function updateModelState(){
   const bytes=selected.download_bytes?.[promptMode];
   $('model-state').textContent=available?'权重已就绪 · 本机 CPU':
     bytes?`首次检测下载约 ${fileSize(bytes)}`:
-    selected.auto_download?'首次检测将下载官方权重':'请运行 detection/setup.command';
+    selected.auto_download?'首次检测将下载官方权重':'请运行 setup-detection.command';
   const suffix=promptMode==='free'?(language==='zh'?'-Uni':'-PF'):'';
   $('scenario-name').textContent=selected.label+suffix;
   $('scenario-description').textContent={free:language==='zh'?'无提示 · 中文词表':'无提示 · 英文词表',
@@ -640,18 +640,32 @@ function setupDrawing(el){
   el.addEventListener('dblclick',()=>{if(drawingTool==='shape')finishShape();});
 }
 
+function populateModelSelect(select, models, label = model => model.label) {
+  const previous = select.value;
+  const groups = new Map();
+  for (const model of models) {
+    let family;
+    if (model.id.startsWith('relsgg-')) {
+      family = model.id.startsWith('relsgg-vit') ? 'RelSGG · ViT' : 'RelSGG · ConvNeXt';
+    } else {
+      family = model.label.slice(0, model.label.lastIndexOf('-'));
+    }
+    if (!groups.has(family)) {
+      const group = document.createElement('optgroup');
+      group.label = family;
+      groups.set(family, group);
+    }
+    groups.get(family).append(new Option(label(model), model.id));
+  }
+  select.replaceChildren(...groups.values());
+  if (models.some(model => model.id === previous)) select.value = previous;
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   // 模型状态与拉取
   fetch('/api/health').then(r => r.json()).then(data => {
     modelCatalog = data.models || [];
-    const sel = $('model-select');
-    sel.innerHTML = '';
-    modelCatalog.forEach(m => {
-      const opt = document.createElement('option');
-      opt.value = m.id;
-      opt.textContent = m.label;
-      sel.appendChild(opt);
-    });
+    populateModelSelect($('model-select'), modelCatalog);
     $('connection').innerHTML = '<i></i>已连接';
     changeDetector();
   }).catch(() => {

@@ -1,9 +1,12 @@
 (() => {
   const $=id=>document.getElementById(id), canvas=$('video-canvas'), ctx=canvas.getContext('2d');
   const seek=$('video-seek'), play=$('video-play'), run=$('video-run'), state=$('video-state'), report=$('video-report');
-  const concept=()=>$('sam-model').value==='sam3';
+  const sam3=()=>$('sam-model').value==='sam3';
+  const promptMode=()=>sam3()?$('video-prompt-mode').value:'prompt';
+  const usesText=()=>promptMode()==='text';
+  const exemplar=()=>promptMode()==='exemplar';
   const colors=['#3ce5ae','#ff9473','#66bfff','#f7d35b','#d58bff','#ef729f'];
-  const color=id=>concept()?colors[id%colors.length]:'#00e6ff';
+  const color=id=>promptMode()!=='prompt'?colors[id%colors.length]:'#00e6ff';
   const tool=$('video-tool'), empty={points:[],labels:[],box:null}, history=[];
   let frames=[],results=null,prompt=empty,start=null,timer=null,revision=0,loading=false,running=false;
 
@@ -12,13 +15,13 @@
   }
   function controls(){
     const {points,labels,box}=prompt;
-    run.disabled=running||loading||!frames.length||!(concept()?$('video-text').value.trim():box||labels.includes(1));
-    tool.disabled=running||loading;
+    run.disabled=running||loading||!frames.length||!(usesText()?$('video-text').value.trim():box||labels.includes(1));
+    tool.disabled=running||loading||exemplar();
     $('video-prompt-count').textContent=points.length+' 个点 · '+(box?'已框选':'无框选');
     $('video-undo').disabled=running||!history.length;
     seek.disabled=play.disabled=!frames.length;
     $('video-clear').disabled=running||prompt===empty;
-    for(const id of ['video-example','video-upload','video-text','video-strategy','video-threshold'])$(id).disabled=loading||running;
+    for(const id of ['video-example','video-upload','video-prompt-mode','video-text','video-strategy','video-threshold'])$(id).disabled=loading||running;
   }
   function draw(){
     const n=Number(seek.value), frame=frames[n];
@@ -38,7 +41,7 @@
       }
       $('video-ids').textContent=objects.length?'当前帧 · '+objects.map(m=>'ID '+m.id).join('、'):'当前帧未找到目标';
       if(objects.length&&!opacity)$('video-ids').textContent+=' · 掩膜已隐藏，请调高叠加透明度';
-    }else if(!n&&!concept()){
+    }else if(!n&&!usesText()){
       prompt.points.forEach(([x,y],i)=>{
         ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);
         ctx.fillStyle=prompt.labels[i]?'#50e5c2':'#ff739a';ctx.fill();
@@ -51,12 +54,12 @@
   }
   function showPrompt(next){
     pause();seek.value=0;results=start=null;prompt=next;
-    state.textContent=concept()||prompt.box||prompt.labels.includes(1)?'待跟踪':'请选择目标';
+    state.textContent=usesText()||prompt.box||prompt.labels.includes(1)?'待跟踪':'请选择目标';
     report.textContent='跟踪完成后可逐帧查看掩膜，相同 ID 使用相同颜色。';
     draw();controls();
   }
   function reset(){
-    history.length=0;tool.value='positive';showPrompt(empty);
+    history.length=0;tool.value=exemplar()?'box':'positive';showPrompt(empty);
   }
   function edit(next){
     history.push(prompt);showPrompt(next);
@@ -108,7 +111,7 @@
     return [Math.max(0,Math.min(canvas.width-1,x)),Math.max(0,Math.min(canvas.height-1,y))];
   }
   canvas.onpointerdown=e=>{
-    if(concept()||running||!frames.length||e.button!==0||start)return;
+    if(usesText()||running||!frames.length||e.button!==0||start)return;
     if(timer||Number(seek.value)){pause();seek.value=0;draw();state.textContent='已返回首帧，请重新选择';return;}
     const point=position(e);if(!point)return;
     if(tool.value==='box'){
@@ -164,13 +167,26 @@
   };
   seek.oninput=()=>{pause();draw();};
   $('opacity').addEventListener('input',draw);
-  function updateHint(){
-    $('video-hint').textContent=concept()?'提高阈值可减少误选，降低阈值可找回漏选目标。':'首帧锁定跟踪 · 在第一帧用绿色保留点或矩形框选中目标，用粉色排除点去掉误选区域。多个点和一个框共同描述同一目标。';
+  function configurePrompt(){
+    $('video-controls').classList.toggle('hidden',!sam3());
+    $('video-concept').classList.toggle('hidden',!usesText());
+    const showConfidence=$('sam-mode').value==='video'&&promptMode()!=='prompt';
+    const opacity=$('opacity').parentElement;
+    $('video-confidence').classList.toggle('hidden',!showConfidence);
+    if(showConfidence)$('video-controls').append(opacity);
+    else $('video-confidence').before(opacity);
+    $('video-spatial').classList.toggle('hidden',usesText());
+    $('video-hint').textContent=usesText()?'提高阈值可减少误选，降低阈值可找回漏选目标。':
+      exemplar()?'首帧锁定跟踪 · 在第一帧紧贴单个目标画框，跟踪首帧中相似的目标。后续不增加新 ID。':
+      '首帧锁定跟踪 · 在第一帧用绿色保留点或矩形框选中目标，用粉色排除点去掉误选区域。多个点和一个框共同描述同一目标。';
+    canvas.style.cursor=usesText()?'default':'crosshair';
+    reset();
   }
+  $('video-prompt-mode').onchange=configurePrompt;
   $('video-strategy').onchange=reset;
   $('video-threshold').oninput=()=>{
     $('video-threshold-value').textContent=Number($('video-threshold').value).toFixed(2);
-    reset();
+    showPrompt(prompt);
   };
   $('video-undo').onclick=()=>{if(history.length)showPrompt(history.pop());};
   $('video-clear').onclick=()=>edit(empty);
@@ -178,14 +194,16 @@
   $('video-example').onchange=()=>load();
   $('video-upload').onclick=()=>$('video-file').click();
   $('video-file').onchange=e=>{const file=e.target.files[0];if(file)load(file);e.target.value='';};
+  let appendModel,refreshStatus;
   run.onclick=async()=>{
     const version=revision,started=Date.now(),form=new FormData();
-    form.append('model_id',$('sam-model').value);
-    if(concept()){
+    appendModel(form);
+    form.append('prompt_mode',promptMode());
+    if(usesText()){
       form.append('text',$('video-text').value.trim());
       form.append('strategy',$('video-strategy').value);
-      form.append('threshold',$('video-threshold').value);
     }else form.append('prompts',JSON.stringify(prompt));
+    if(usesText()||exemplar())form.append('threshold',$('video-threshold').value);
     running=true;results=null;pause();seek.value=0;draw();controls();
     state.textContent='正在跟踪';report.textContent='正在加载模型并跟踪目标，CPU 推理可能需要数分钟。';
     const ticker=setInterval(()=>{if(version===revision)state.textContent='正在跟踪 · '+Math.floor((Date.now()-started)/1000)+' 秒';},1000);
@@ -207,17 +225,15 @@
     }finally{
       clearInterval(ticker);running=false;
       if(version!==revision)reset();
-      controls();
+      controls();refreshStatus();
     }
   };
-  window.videoTracking={configure(){
+  window.videoTracking={configure(addModel,status){
+    appendModel=addModel;refreshStatus=status;
     const active=$('sam-mode').value==='video';
     $('image-workspace').classList.toggle('hidden',active);$('video-workspace').classList.toggle('hidden',!active);
-    revision++;loading=false;reset();
+    revision++;loading=false;configurePrompt();
     if(!active)return;
-    $('video-controls').classList.toggle('hidden',!concept());$('video-spatial').classList.toggle('hidden',concept());
-    updateHint();
-    canvas.style.cursor=concept()?'default':'crosshair';
     if(running){
       state.textContent='上一次跟踪仍在运行';
       report.textContent='上一次跟踪结束后即可开始新的任务。';

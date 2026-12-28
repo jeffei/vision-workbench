@@ -42,6 +42,25 @@ class VideoTests(unittest.TestCase):
                 self.track(self.frames, 'sam3', '{}', 'person', **options)
             self.assertEqual(error.exception.status_code, 400)
 
+    def test_sam3_spatial_video_modes(self):
+        def worker(*args, cwd, **kwargs):
+            folder = Path(cwd)
+            request = json.loads((folder / 'request.json').read_text())
+            self.assertEqual(request['prompt_mode'], mode)
+            self.assertEqual(request['prompts'][2], [1, 2, 30, 25])
+            (folder / 'result.json').write_text('[[],[]]')
+
+        box = '{"box":[1,2,30,25]}'
+        with patch('segmentation.subprocess.run', side_effect=worker) as run:
+            for mode in ('prompt', 'exemplar'):
+                self.track(self.frames, 'sam3', box, '', prompt_mode=mode)
+                for prompts, strategy in [(box, 'dynamic'), ('{}', 'locked'),
+                                          ('{"points":[[2,2]],"labels":[0]}', 'locked')]:
+                    with self.assertRaises(HTTPException) as err:
+                        self.track(self.frames, 'sam3', prompts, '', prompt_mode=mode, strategy=strategy)
+                    self.assertEqual(err.exception.status_code, 400)
+            self.assertEqual(run.call_count, 2)
+
     def test_isolated_frames_and_stable_ids(self):
         def worker(*args, cwd, **kwargs):
             folder = Path(cwd)
@@ -72,6 +91,19 @@ class VideoTests(unittest.TestCase):
 
 
 class TrackingStrategyTests(unittest.TestCase):
+    def test_legacy_sam3_text_request(self):
+        from tempfile import TemporaryDirectory
+        from segmentation import sam_video_infer
+
+        with TemporaryDirectory() as directory, patch.object(sam_video_infer, 'sam3_frames', return_value=[[], []]) as track:
+            folder = Path(directory)
+            (folder / 'request.json').write_text(json.dumps({
+                'model': 'sam3', 'text': 'person in purple', 'size': [640, 360],
+                'strategy': 'locked', 'threshold': 0.5, 'prompts': None}))
+            sam_video_infer.main(folder)
+            track.assert_called_once_with(folder, 'person in purple', [640, 360], 'locked', 0.5, 'text', None)
+            self.assertEqual(json.loads((folder / 'result.json').read_text()), [[], []])
+
     def predict(self, strategy, ids):
         import tempfile
         from types import SimpleNamespace

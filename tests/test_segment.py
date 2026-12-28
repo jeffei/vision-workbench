@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import sys
 import threading
 import unittest
 from unittest.mock import patch
@@ -16,13 +17,66 @@ class SegmentTests(unittest.TestCase):
         predict = next(r.endpoint for r in router.routes if r.path == '/api/segment')
         with patch.object(segment, 'predict_sam3') as worker:
             predict(None, 'auto', '{}', 'sam3', '')
-            worker.assert_called_once_with(image, 'auto', '')
+            worker.assert_called_once_with(image, 'auto', '', None)
             predict(None, 'text', '{}', 'sam3', ' truck ')
-            worker.assert_called_with(image, 'text', 'truck')
+            worker.assert_called_with(image, 'text', 'truck', None)
             for mode in ['text', 'prompt', 'video']:
                 with self.assertRaises(HTTPException):
                     predict(None, mode, '{}', 'sam3', '')
             self.assertEqual(worker.call_count, 2)
+
+    @patch.object(segment, 'predict_sam3')
+    def test_sam3_spatial_and_exemplar(self, worker):
+        image = Image.new('RGB', (80, 60))
+        router = segment.create_router(threading.Lock(), lambda _: image)
+        predict = next(r.endpoint for r in router.routes if r.path == '/api/segment')
+        box = [0, 5, 60, 50]
+        points = [[20, 20], [5, 8]]
+        both = json.dumps(dict(box=box, points=points, labels=[1, 0]))
+        predict(None, 'prompt', both, 'sam3', 'ignored')
+        worker.assert_called_with(image, 'prompt', '', (points, [1, 0], box))
+        self.assertEqual(segment.sam3_prompts(worker.call_args.args[3]),
+                         dict(points=[points], labels=[[1, 0]], bboxes=[box]))
+        predict(None, 'exemplar', json.dumps(dict(box=box)), 'sam3', '')
+        self.assertEqual(segment.sam3_prompts(worker.call_args.args[3]), dict(bboxes=[box]))
+        for bad in ('{}', both, '{"box":[0,0,100,100]}'):
+            with self.assertRaises(HTTPException) as error:
+                predict(None, 'exemplar', bad, 'sam3', '')
+            self.assertEqual(error.exception.status_code, 400)
+        self.assertEqual(worker.call_count, 2)
+
+    @patch.object(segment, 'ProcessPoolExecutor')
+    def test_sam2_reuses_worker_and_releases_on_switch(self, pool):
+        image = Image.new('RGB', (80, 60))
+        worker = pool.return_value
+        worker.submit.return_value.result.return_value = {'masks': []}
+        original = sys.path.copy()
+        self.addCleanup(segment._stop_sam2)
+        for mode in ('prompt', 'auto'):
+            segment.predict(image, mode, ([], [], None), 'sam2.1-tiny')
+            worker.submit.assert_called_with(segment._predict_local, image, mode, ([], [], None), 'sam2.1-tiny')
+        pool.assert_called_once()
+        self.assertEqual(pool.call_args.kwargs['mp_context'].get_start_method(), 'spawn')
+        self.assertEqual(sys.path, original)
+        self.assertEqual(segment._active_model, 'sam2.1-tiny')
+        with patch.object(segment, '_predict_local'):
+            segment.predict(image, 'auto', ([], [], None))
+        worker.shutdown.assert_called_once()
+        self.assertIsNone(segment._sam2_worker)
+        self.assertIsNone(segment._active_model)
+
+    @patch.object(segment, 'ProcessPoolExecutor')
+    def test_sam2_crash_allows_retry(self, pool):
+        self.addCleanup(segment._stop_sam2)
+        worker = pool.return_value
+        worker.submit.return_value.result.side_effect = [segment.BrokenProcessPool(), {'masks': []}]
+        args = (Image.new('RGB', (80, 60)), 'auto', ([], [], None), 'sam2.1-tiny')
+        with self.assertRaises(HTTPException) as error:
+            segment.predict(*args)
+        self.assertEqual(error.exception.status_code, 500)
+        self.assertIsNone(segment._sam2_worker)
+        self.assertEqual(segment.predict(*args)['masks'], [])
+        self.assertEqual(pool.call_count, 2)
 
     def test_point_and_box(self):
         self.assertEqual(segment.parse_prompts('{"points":[[20,30]],"labels":[1],"box":[0,0,80,90]}',(100,100),'prompt'), ([[20,30]],[1],[0,0,80,90]))

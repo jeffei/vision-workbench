@@ -9,6 +9,7 @@ git submodule update --init --recursive
 uv venv --python python3 .venv
 uv pip install --python .venv/bin/python 'setuptools<81' wheel
 uv pip install --python .venv/bin/python --no-build-isolation -r requirements.txt
+.venv/bin/python check_deps.py base
 mkdir -p models
 if [[ ! -f models/yoloe-v8s-seg.pt ]]; then
   curl -fL --retry 2 https://huggingface.co/jameslahm/yoloe/resolve/main/yoloe-v8s-seg.pt -o models/yoloe-v8s-seg.pt.part

@@ -10,7 +10,7 @@ Images and sampled video frames are processed locally. The application downloads
 | --- | --- | --- |
 | Detect Anything | Class names, visual prompts, referring expressions and prompt-free detection on images and sampled video frames | YOLOE-v8 and YOLOE-11 (S/M/L), YOLOE-26 (N/S/M/L/X), WeDetect (Tiny/Base/Large), WeDetect-Ref-2B |
 | Relate Anything | Automatic entity discovery, subject–predicate–object relationships, manual review and evidence export | YOLOE-v8/11/26 or WeDetect-Uni + RelSGG (ONNX or PyTorch) |
-| Segment Anything | Foreground/background points, box prompts, automatic masks, text-prompted instance masks, video tracking, transparent cutouts, panoptic, semantic and instance segmentation | SAM ViT-B / SAM 2.1 Hiera Tiny / SAM 3 / DINOv3 + EoMT |
+| Segment Anything | Foreground/background points, box prompts, automatic masks, text and visual exemplar prompts, video tracking, transparent cutouts, panoptic, semantic and instance segmentation | SAM ViT-B/L/H / SAM 2.1 Tiny/Small/Base+/Large / SAM 3 / DINOv3 + EoMT |
 
 Detection exports include annotated PNG, JSON, and YOLO / COCO bounding-box datasets. Relationship exports include the image, selected relationship visualization, predictions, and review decisions. Still-image segmentation exports include mask PNG, transparent cutout PNG, and JSON containing masks and prompts.
 
@@ -34,7 +34,7 @@ Run `./setup-eomt.command` to install the pinned [EoMT inference source](https:/
 
 ### Object detection
 
-Detect Anything defaults to **YOLOE-v8-S**. The original [THU-MIG YOLOE-v8 and YOLOE-11](https://github.com/THU-MIG/yoloe) models are available in both detection and relationship analysis. Run `./detection/setup.command` once to enable YOLOE-26 and WeDetect.
+Detect Anything defaults to **YOLOE-v8-S**. The original [THU-MIG YOLOE-v8 and YOLOE-11](https://github.com/THU-MIG/yoloe) models are available in both detection and relationship analysis. Run `./setup-detection.command` once to enable YOLOE-26 and WeDetect.
 
 - **[YOLOE-26](https://docs.ultralytics.com/models/yoloe/)** (N/S/M/L/X) accepts English class names, boxes and hand-drawn contours. Text and visual prompts share a checkpoint. Text also uses the shared `mobileclip2_b.ts` encoder. Prompt-free detection uses a separate PF checkpoint.
 - **[WeDetect](https://github.com/WeChatCV/WeDetect)** (Tiny/Base/Large) takes Chinese names such as `人，公共汽车`. Base and Large also support [WeDetect-Anything](https://github.com/WeChatCV/WeDetect/tree/main/wedetect_anything), which matches Uni proposals against 4,585 Chinese entries. Tiny only supports text. The interface remembers separate English and Chinese inputs when switching detectors.
@@ -64,7 +64,7 @@ YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn cla
 
 #### Locating an object by description
 
-1. Run `./detection/setup.command` once, including when upgrading an existing WeDetect installation. Select **WeDetect-Ref-2B** in Detect Anything. The prompt mode switches to **指代表达**.
+1. Run `./setup-detection.command` once, including when upgrading an existing WeDetect installation. Select **WeDetect-Ref-2B** in Detect Anything. The prompt mode switches to **指代表达**.
 2. Choose `bus.jpg` and try `公交车前，穿黑色外套、戴墨镜的男人`, or choose `bedroom.jpg` and try `the alarm clock on the right side of the bed`. Each bundled example supplies an editable description.
 3. Click **开始检测**. The workbench uses the [official threshold-based scoring path](https://github.com/WeChatCV/WeDetect/blob/42c34c6742a22f26280bb0e59f95a701baee1a32/infer_wedetect_ref.py). Multiple boxes can match one description, including parts of the same object. On the bus example, try a threshold of **0.60** to isolate the highest-scoring person. JSON and dataset exports retain the whole description as one label.
 
@@ -115,30 +115,40 @@ Run `./setup-relate.command` to install the default model and the isolated Trans
 | Model ID | Model and checkpoint | Modes available in this workbench | Official sources |
 | --- | --- | --- | --- |
 | `sam-vit-b` (default) | SAM ViT-B · `sam_vit_b_01ec64.pth` | Positive and negative points, box prompts, automatic masks | [Meta repository and checkpoints](https://github.com/facebookresearch/segment-anything#model-checkpoints) |
-| `sam2.1-tiny` | SAM 2.1 Hiera Tiny · `sam2.1_hiera_tiny.pt` | Positive and negative points, box prompts, automatic masks, single-target video tracking | [Meta repository](https://github.com/facebookresearch/sam2) · [Model card](https://huggingface.co/facebook/sam2.1-hiera-tiny) |
-| `sam3` | SAM 3 · `sam3.pt` | Automatic image masks, English text prompts and multi-object video tracking | [Meta repository](https://github.com/facebookresearch/sam3) · [Gated checkpoint](https://huggingface.co/facebook/sam3) |
+| `sam-vit-l` | SAM ViT-L · `sam_vit_l_0b3195.pth` | Points, boxes and automatic masks | [Meta SAM](https://github.com/facebookresearch/segment-anything#model-checkpoints) |
+| `sam-vit-h` | SAM ViT-H · `sam_vit_h_4b8939.pth` | Points, boxes and automatic masks | [Meta SAM](https://github.com/facebookresearch/segment-anything#model-checkpoints) |
+| `sam2.1-tiny` | SAM 2.1 Tiny · `sam2.1_hiera_tiny.pt` | Points, boxes, automatic masks and single-target video tracking | [Meta model card](https://huggingface.co/facebook/sam2.1-hiera-tiny) |
+| `sam2.1-small` | SAM 2.1 Small · `sam2.1_hiera_small.pt` | Points, boxes, automatic masks and single-target video tracking | [Meta model card](https://huggingface.co/facebook/sam2.1-hiera-small) |
+| `sam2.1-base-plus` | SAM 2.1 Base+ · `sam2.1_hiera_base_plus.pt` | Points, boxes, automatic masks and single-target video tracking | [Meta model card](https://huggingface.co/facebook/sam2.1-hiera-base-plus) |
+| `sam2.1-large` | SAM 2.1 Large · `sam2.1_hiera_large.pt` | Points, boxes, automatic masks and single-target video tracking | [Meta model card](https://huggingface.co/facebook/sam2.1-hiera-large) |
+| `sam3` | SAM 3 · `sam3.pt` | Automatic masks, interactive points and boxes, text and visual exemplars, single- and multi-object tracking | [Meta repository](https://github.com/facebookresearch/sam3) · [Gated checkpoint](https://huggingface.co/facebook/sam3) |
+
+SAM and SAM 2.1 download only the selected checkpoint on the first valid inference request. Downloads resume from `.part` files and must pass size and SHA-256 checks before use. Missing ViT-L (1.25 GB), ViT-H (2.56 GB) and SAM 2.1 Large (898 MB) require confirmation when selected. Canceling restores the previous selection. For these downloads, API clients must send `confirm_download` equal to the selected `model_id` on `/api/segment` or `/api/segment/video`. Check `/api/segment/status` for `download_bytes` and `confirm_download` before submitting.
 
 ### Try the same image across models
 
-Open [Segment Anything](http://127.0.0.1:8765/segment.html) after starting the server. Select `truck.jpg` under **官方示例** and switch models without reloading the image.
+Open [Segment Anything](http://127.0.0.1:8765/segment.html) after starting the server. The page opens with **SAM ViT-B**, **自动分割 · 整张图像** and `truck.jpg`. Choose any of the 11 images under **官方示例** and switch models without reloading the image. The [sample sources](THIRD_PARTY_NOTICES.md) include SAM, SAM 2, SAM 3 and DINOv3.
 
-- For a specific region, choose SAM ViT-B or SAM 2.1 Tiny and click or draw a box. With SAM 3, choose **概念分割** and enter `truck`.
+- For a specific region, select **提示分割** on any SAM model and click or draw a box. Combine positive and negative points with one optional box for the same target.
+- With SAM 3, select **概念分割 · 文本提示 / 视觉示例**. In **分割配置**, choose **文本提示** and compare `truck` with `wheel`, or choose **视觉示例** and draw one box around an example. The latter searches the entire image for similar instances. Try `court.jpg` and draw a tight box around the leftmost player, including the shoes and as little background as possible.
 - For an overview, choose **自动分割 · 整张图像** with any SAM model. Select a mask to highlight it and enable PNG and JSON export. Automatic masks may overlap and have no category names.
 - For category labels, select **DINOv3 · EoMT** and choose a [segmentation task](#dinov3-segmentation).
 
 ### Track objects in a video
 
-Choose **视频跟踪分割** with SAM 2.1 Tiny or SAM 3. Load `bedroom.mp4` or `dancers.mp4`, or import a browser-decodable video. The bundled clips are silent previews sampled from official examples. See [sample sources](THIRD_PARTY_NOTICES.md).
+Choose **视频跟踪分割** with any SAM 2.1 model or SAM 3. Load `bedroom.mp4` or `dancers.mp4`, or import a browser-decodable video. The bundled clips are silent previews sampled from official examples. See [sample sources](THIRD_PARTY_NOTICES.md).
 
 | Model and strategy | How to start | What happens later |
 | --- | --- | --- |
-| SAM 2.1 Tiny · 首帧锁定跟踪 | On the first frame, combine positive points (保留目标点), negative points (排除区域点) and one box (矩形框) to describe a single target | Follows that target only. The cyan mask and outline mark the selected region. |
-| SAM 3 · 首帧锁定跟踪 (default) | Enter an English description such as `people in purple` | Keeps only IDs matched in the first frame. An ID can reappear after an absence. |
-| SAM 3 · 动态概念跟踪 | Enter a concept such as `person` | Searches each frame and can assign IDs to people who enter later. |
+| SAM 2.1 · 首帧锁定跟踪 | On the first frame, combine positive points (保留目标点), negative points (排除区域点) and one box (矩形框) to describe a single target | Follows that target only. The cyan mask and outline mark the selected region. |
+| SAM 3 · 点选 / 框选 | Mark a single object on the first frame using points and/or a box | Tracks that instance with ID 1. |
+| SAM 3 · 示例框 | Draw one box around a representative object | Locks the matching IDs detected on the first frame. |
+| SAM 3 · 文本描述 + 首帧锁定跟踪 (default) | Enter an English description such as `people in purple` | Keeps only IDs matched in the first frame. An ID can reappear after an absence. |
+| SAM 3 · 文本描述 + 动态概念跟踪 | Enter a concept such as `person` | Searches each frame and can assign IDs to people who enter later. |
 
 Click **开始跟踪** to run inference. Play the result or use the frame slider to inspect individual masks. At 0% overlay opacity, only the ID labels remain visible. Changing the SAM 3 detection threshold (0.05–0.95, default 0.50) requires another run. Higher thresholds can reduce false matches but may miss targets.
 
-The browser samples the first six seconds at two frames per second, with a maximum long edge of 640 pixels. Only sampled images go to the local server. SAM 3 uses the Ultralytics semantic video tracker at 392 pixels. CPU inference can take several minutes. Fast movement and occlusion can cause missed targets or ID changes.
+The browser samples the first six seconds at two frames per second, with a maximum long edge of 640 pixels. Only sampled images go to the local server. SAM 3 uses the Ultralytics interactive or semantic video tracker at 392 pixels. The video API accepts `prompt_mode=text` (default), `prompt` or `exemplar`. Only text supports the dynamic strategy. For spatial prompts, submit `prompts` as JSON with first-frame pixel coordinates. CPU inference can take several minutes. Fast movement and occlusion can cause missed targets or ID changes.
 
 ## Potential business applications
 
@@ -180,13 +190,25 @@ The provided `.command` scripts target **macOS with zsh**. The previously valida
 
 ```sh
 ./setup.command          # Base environment, YOLOE-v8-S and MobileCLIP weights
-./detection/setup.command # Optional YOLOE-26, WeDetect and WeDetect-Ref-2B runtimes
+./setup-detection.command # Optional YOLOE-26, WeDetect and WeDetect-Ref-2B runtimes
 ./setup-relate.command   # Optional: default relationship model
-./setup-segment.command  # Optional: SAM ViT-B weights
-./setup-sam2.command     # Optional: SAM 2.1 Tiny weights and dependencies
+./setup-segment.command  # Optional: SAM ViT-B/L/H runtime
+./setup-sam2.command     # Optional: SAM 2.1 runtime for all four sizes
 ./setup-sam3.command     # Optional: isolated SAM 3 CPU runtime
 ./setup-eomt.command     # Optional: DINOv3 + EoMT (requires backbone access)
 ```
+
+Run `./setup.command` first, then install only the modules you need. All installers live in the project root. Most modules share the base `.venv` interpreter and PyTorch. Detection, RelSGG, SAM 2 and SAM 3 keep version-specific packages in separate directories under `vendor/`. DINOv3 + EoMT uses its own Python 3.11 environment in `.venv-eomt`.
+
+Each setup script checks its runtime in a fresh process. To recheck installed modules without downloading weights or reinstalling packages, run one of these commands from the project root.
+
+```sh
+.venv/bin/python check_deps.py sam2          # SAM 2 image and video APIs
+.venv/bin/python check_deps.py detection ref # YOLOE-26, WeDetect and WeDetect-Ref
+.venv/bin/python check_deps.py               # All runtimes, including optional ones
+```
+
+The available checks are `base`, `detection`, `ref`, `relate`, `segment`, `sam2`, `sam3` and `eomt`. Missing runtimes, incorrect pinned versions or package locations, failed imports and TorchVision NMS failures return a nonzero exit code. Third-party dependency declarations can include features outside the inference paths and produce warnings. These checks do not validate weights or run full model inference.
 
 Allow several GB of disk space for the Python environment and model weights. Additional YOLOE-v8, YOLOE-11 and supported RelSGG models download on first use. The original YOLOE variants build and cache embeddings for the upstream 4,585-class RAM vocabulary.
 
@@ -194,9 +216,9 @@ The optional detection installer puts dependencies under `vendor/detect-deps/` a
 
 Selecting a YOLOE-26 or WeDetect model shows the required download size. Starting detection downloads only the missing files for that mode. Interrupted transfers resume on retry. Downloads are checked against the SHA-256 digests in `detection/weights.py` before being moved into `models/`. The WeDetect-Large text checkpoint is about 3.2 GB and uses 1280 × 1280 input. Check `/api/health` for `modes`, `ready_modes`, `download_bytes` and active transfer progress.
 
-SAM 2's upstream requirements are newer than this project's validated legacy environment. The CPU image and short-video paths have been tested locally with Python 3.9 / PyTorch 2.2.2. Training and CUDA extensions are untested. The SAM 2 setup script installs auxiliary dependencies under `vendor/sam2-deps/` without upgrading PyTorch.
+SAM 2's upstream requirements are newer than this project's validated legacy environment. The CPU image and short-video paths have been tested locally with Python 3.9 / PyTorch 2.2.2. Training and CUDA extensions are untested. The SAM 2 setup script installs auxiliary dependencies under `vendor/sam2-deps/` without upgrading PyTorch. A dedicated SAM 2 image process caches the predictor and image encoding across prompts. Running image inference with any SAM ViT model or SAM 3 releases this process. Video tracking runs separately.
 
-For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/facebook/sam3) at `models/sam3.pt`. Select SAM 3 in Segment Anything, load the truck example, enter `truck`, and start segmentation. Choose **自动分割 · 整张图像** to run the SAM 3 interactive predictor with an 8 × 8 grid of points and no text. It returns up to 40 unlabeled masks, which can overlap or omit small objects. The image CPU worker uses Ultralytics 8.4.50 with the project’s PyTorch 2.2.2, OpenCLIP tokenizer, 644-pixel inference size, and a 0.5 confidence threshold. Each request starts a fresh worker and includes model load time.
+For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/facebook/sam3) at `models/sam3.pt`. Select SAM 3 in Segment Anything, choose **概念分割 · 文本提示 / 视觉示例** and **文本提示**, load `truck.jpg`, enter `truck`, and start segmentation. Choose **自动分割 · 整张图像** to run the SAM 3 interactive predictor with an 8 × 8 grid of points and no text. It returns up to 40 unlabeled masks, which can overlap or omit small objects. The image CPU worker uses Ultralytics 8.4.50 with the project’s PyTorch 2.2.2, OpenCLIP tokenizer, 644-pixel inference size, and a 0.5 confidence threshold. Each request starts a fresh worker and includes model load time.
 
 ### 3. Run
 
@@ -223,7 +245,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the terminal running; 
 
 ```text
 server.py                  FastAPI entry point, upload validation and request routing
-detection/                 Detector catalog, YOLOE and WeDetect inference, optional installer
+detection/                 Detector catalog, YOLOE and WeDetect inference
 relation/                  RelSGG catalog, ONNX inference and isolated PyTorch backend
 segmentation/              SAM image and video routes, DINOv3 + EoMT routes and workers
 segmentation/eomt_data/    COCO and ADE20K category labels
@@ -234,7 +256,8 @@ vendor/yoloe/              YOLOE submodule, including its bundled dependencies
 vendor/relate-anything/    RelateAnything submodule
 vendor/segment-anything/   SAM submodule
 vendor/sam2/               SAM 2 submodule
-setup*.command             Installation scripts
+setup*.command             Base and optional module installers
+check_deps.py              Per-module runtime compatibility checks
 start.command              Local launcher
 ```
 
@@ -250,7 +273,7 @@ Checks that do not load large models:
 
 ```sh
 node --test tests/*.cjs
-.venv/bin/python -m unittest tests.test_detection_weights tests.test_relation.RelationBundle
+.venv/bin/python -m unittest tests.test_check_deps tests.test_detection_weights tests.test_relation.RelationBundle
 .venv/bin/python -m unittest discover -s tests -p 'test_segment*.py'
 # After running setup-eomt.command
 .venv-eomt/bin/python -m unittest discover -s tests -p test_eomt.py

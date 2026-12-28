@@ -78,16 +78,15 @@
     const bytes=det?.download_bytes?.free;
     el('rel-detector-state').textContent=det?.pf_installed?'本机 CPU · 无提示权重已就绪':
       bytes?`首次分析下载约 ${fileSize(bytes)}`:
-      det?.auto_download?'本机 CPU · 首次分析自动下载权重':'请运行 detection/setup.command';
+      det?.auto_download?'本机 CPU · 首次分析自动下载权重':'请运行 setup-detection.command';
     el('rel-relation-state').textContent=rel?(rel.description+' · '+rel.backend+' · '+(rel.installed?'已下载':'首次分析自动下载')):'模型状态读取中';
   }
   async function models(){
     const [det,rel]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/relate/models').then(r=>r.json())]);
     detectorModels=det.models.filter(m=>m.relate);relationModels=rel.models;
-    const detValue=el('rel-model').value,relValue=el('rel-relation-model').value;
-    el('rel-model').replaceChildren(...detectorModels.map(m=>new Option(m.label+(m.language==='zh'?'-Uni':' · Prompt-Free'),m.id)));
-    el('rel-relation-model').replaceChildren(...relationModels.map(m=>new Option(m.id,m.id)));
-    el('rel-model').value=detValue;el('rel-relation-model').value=relValue;modelState();
+    populateModelSelect(el('rel-model'),detectorModels,m=>m.label+(m.language==='zh'?'-Uni':' · Prompt-Free'));
+    populateModelSelect(el('rel-relation-model'),relationModels,m=>m.id);
+    modelState();
   }
   document.querySelectorAll('[data-workspace]').forEach(b=>b.onclick=()=>{if(busy||working){showToast('当前分析完成后再切换工作台');return;}stop();const name=b.dataset.workspace;el('see-view').classList.toggle('hidden',name!=='see');el('relate-view').classList.toggle('hidden',name!=='relate');document.querySelectorAll('[data-workspace]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});});
   document.querySelectorAll('[data-rel-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.relFilter;document.querySelectorAll('[data-rel-filter]').forEach(x=>x.classList.toggle('active',x===b));render();});

@@ -10,7 +10,7 @@ curl -fLsS --retry 3 "https://codeload.github.com/tue-mps/eomt/tar.gz/$rev" -o "
 tar -xzf "$stage/source.tar.gz" -C "$stage"
 mkdir -p vendor/eomt
 cp -R "$stage/eomt-$rev/models" "$stage/eomt-$rev/LICENSE" vendor/eomt/
-.venv-eomt/bin/python -c 'from segmentation.eomt_infer import EoMT, ViT'
+.venv-eomt/bin/python check_deps.py eomt
 touch .venv-eomt/.runtime-ready
 .venv-eomt/bin/python - <<'PY'
 from huggingface_hub import hf_hub_download

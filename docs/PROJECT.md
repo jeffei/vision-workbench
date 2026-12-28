@@ -7,10 +7,11 @@
 | `server.py` | 服务入口、文件校验与接口编排 |
 | `detection/` | 检测模型目录、YOLOE-v8 / YOLOE-11 / YOLOE-26 / WeDetect 推理与统一输出 |
 | `detection/weights.py` | 首次检测时按需下载官方权重，支持断点续传和 SHA-256 校验 |
-| `detection/setup.command` | 可选安装 YOLOE-26 和 WeDetect 的隔离依赖、分词器及词表 |
+| `setup-detection.command` | 可选安装 YOLOE-26 和 WeDetect 的隔离依赖、分词器及词表 |
 | `relation/__init__.py` | RelSGG 模型下载、ONNX 和 PyTorch 后端切换、关系推理与筛选 |
 | `relation/relation_torch.py` | 加载 ViT-S/16、ViT-B/16 的 PyTorch 权重，复用对应词表和校准参数 |
 | `segmentation/__init__.py` | SAM 图片分割、视频跟踪接口与子进程调度 |
+| `segmentation/sam_catalog.py` | SAM 与 SAM 2.1 的七种模型配置、下载大小、SHA-256 和大权重确认规则 |
 | `segmentation/sam3_infer.py`、`segmentation/sam_video_infer.py` | SAM 3 图片分割及 SAM 2.1、SAM 3 视频跟踪 |
 | `segmentation/eomt_*.py`、`segmentation/eomt_data/` | DINOv3 + EoMT 接口、任务配置、推理和类别标签 |
 | `models/` | 本地模型权重和词表向量缓存，不随 Git 发布 |
@@ -20,6 +21,7 @@
 | `tests/` | 前端行为、后端单元测试及模型接口集成测试 |
 | `vendor/yoloe/` | YOLOE 及其第三方依赖源码、配置、词表与许可证 |
 | `vendor/` | RelateAnything、SAM、SAM 2 运行源码及许可证 |
+| `check_deps.py` | 安装时按模块检查关键依赖版本、隔离目录、推理接口和 TorchVision 算子，报告第三方依赖声明差异 |
 | `setup*.command` / `start.command` | 安装与本地启动 |
 
 ## 运行时依赖与发布范围
@@ -30,9 +32,9 @@
 | --- | --- |
 | 目标检测 | `requirements.txt` 以可编辑模式安装 `vendor/yoloe/` 及其 CLIP、MobileCLIP。无提示检测读取 `tools/ram_tag_list.txt`。YOLOE-26 和 WeDetect 使用 `vendor/detect-deps/`、`vendor/wedetect/` 或 `vendor/wedetect-ref-deps/`。 |
 | 关系识别 | 复用检测模块。从 `vendor/relate-anything/deploy/` 导入推理和后处理代码。ONNX 权重、配套 JSON 和词表放在 `models/relsgg/<模型 ID>/`。PyTorch 权重放在 `models/relsgg/<模型 ID>.pth`，隔离依赖位于 `vendor/relate-deps/`。 |
-| 分割与跟踪 | SAM 和 SAM 2 直接导入 `vendor/segment-anything/` 和 `vendor/sam2/`。SAM 2、SAM 3 的独立依赖放在 `vendor/sam2-deps/`、`vendor/sam3-deps/`。EoMT 使用 `vendor/eomt/` 和 `.venv-eomt/`。 |
+| 分割与跟踪 | 主进程从 `vendor/segment-anything/` 导入 SAM。SAM 2 图片推理由独立子进程加载 `vendor/sam2/`，同图连续提示复用编码，视频跟踪另启子进程。SAM 2、SAM 3 的独立依赖放在 `vendor/sam2-deps/`、`vendor/sam3-deps/`。EoMT 使用 `vendor/eomt/` 和 `.venv-eomt/`。 |
 
-模型权重、虚拟环境、可选安装包和 `outputs/` 生成文件均留在本地。安装脚本与各模型的授权要求见 [README](../README.md#quick-start)。
+模型权重、虚拟环境和可选安装包均留在本地。安装脚本与各模型的授权要求见 [README](../README.md#quick-start)。
 
 关系模型首次使用时会将旧版 `vendor/relate-anything/deploy/dist/<模型 ID>/relateanything.onnx` 移到对应模型目录，复用已有权重。子模块自带的词表和元数据保留原件，模型目录缺少配套文件时优先从子模块复制。新权重及下载临时文件写入 `models/`。
 

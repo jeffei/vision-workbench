@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 if [[ ! -x .venv/bin/python ]]; then
   echo '请先运行项目根目录下的 setup.command。'
   exit 1
@@ -50,4 +50,5 @@ FILES
 for file in sentencepiece.bpe.model tokenizer.json; do
   ln -sfn "../xlm-roberta-base/$file" "vendor/wedetect/xlm-roberta-large/$file"
 done
+.venv/bin/python check_deps.py detection ref
 echo 'YOLOE-26 和 WeDetect 依赖已就绪。首次检测时将下载所选模式的权重。'

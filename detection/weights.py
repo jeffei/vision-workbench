@@ -72,7 +72,7 @@ def missing_bytes(files):
 def ensure(files):
     global _active
     if missing_bytes(files) is None:
-        raise HTTPException(503, '请先运行 detection/setup.command 安装检测依赖')
+        raise HTTPException(503, '请先运行 setup-detection.command 安装检测依赖')
     for path in files:
         manifest = _manifest(path)
         if path.name not in manifest or not missing_bytes([path]):
