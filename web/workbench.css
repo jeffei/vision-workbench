@@ -63,11 +63,11 @@ main { max-width: 1600px; padding: 24px 32px 0; }
   display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px;
 }
 :is(#see-view, #relate-view, #segment-view) input[type=range] { accent-color: var(--accent); width: 100%; margin: 8px 0; }
-:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) {
+:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity) {
   display: grid; grid-template: 17px 32px auto / minmax(0, 1fr); gap: 4px;
   align-items: center; align-content: start;
 }
-:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) :is(.threshold, label, input, small) {
+:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity) :is(.threshold, label, input, small) {
   margin: 0;
 }
 :is(.workspace, .rel-workspace, .sam-workspace) {
@@ -117,7 +117,7 @@ main { max-width: 1600px; padding: 24px 32px 0; }
   :is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) {
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px;
   }
-  :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) { grid-column: 1 / -1; }
+  :is(.see-threshold, .rel-threshold-card, .sam-opacity) { grid-column: 1 / -1; }
   .stage, #relate-view .rel-stage, .sam-stage { height: clamp(280px, 46vh, 400px); }
   .panel-heading { flex-wrap: wrap; gap: 8px; }
 }

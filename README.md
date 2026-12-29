@@ -12,7 +12,7 @@ Images and sampled video frames are processed locally. The application downloads
 | Relate Anything | Automatic entity discovery, subject–predicate–object relationships, manual review and evidence export | YOLOE-v8/11/26 or WeDetect-Uni + RelSGG (ONNX or PyTorch) |
 | Segment Anything | Foreground/background points, box prompts, automatic masks, text and visual exemplar prompts, video tracking, transparent cutouts, panoptic, semantic and instance segmentation | SAM ViT-B/L/H / SAM 2.1 Tiny/Small/Base+/Large / SAM 3 / DINOv3 + EoMT |
 
-Detection exports include annotated PNG, JSON, and YOLO / COCO bounding-box datasets. Relationship exports include the image, selected relationship visualization, predictions, and review decisions. Still-image segmentation exports include mask PNG, transparent cutout PNG, and JSON containing masks and prompts.
+Detection exports include annotated PNG, JSON, and YOLO / COCO bounding-box datasets. Relationship exports include the image, selected relationship visualization, predictions, and review decisions. Still-image segmentation exports include mask PNG, transparent cutout PNG, and JSON containing masks and prompts. The result list can be sorted by descending area or score (estimated IoU or confidence). Unscored tasks offer model order instead of score. Sorting keeps mask IDs, selection and exports unchanged. The overlay draws larger regions first so small masks remain visible. JSON uses the same IDs and colors, with `source_id` retaining the original model result ID. Point and box prompts initially select the highest-scoring candidate even when it is smaller.
 
 Confidence controls filter cached detection or relationship candidates without rerunning inference. Segmentation supports a full-image mask overview and interactive region highlighting. Each workspace offers an enlarged, read-only snapshot of the current image and its result overlays. Use the “放大查看” button above the image; close with Escape, the close button, or the backdrop. The interface currently uses Chinese labels.
 
@@ -24,7 +24,7 @@ Open **Segment Anything**, select **DINOv3 · EoMT** under 分割模型, then se
 | --- | --- | --- |
 | `panoptic` | COCO EoMT-S, 640 px | 133 categories, individual objects and merged background classes |
 | `semantic` | ADE20K EoMT-L, 512 px | 150 classes, one category per pixel |
-| `instance` | COCO EoMT-L, 640 px | Individual masks for 80 object categories, score ≥ 0.5 |
+| `instance` | COCO EoMT-L, 640 px | Individual masks for 80 object categories, adjustable minimum score (default 0.5) |
 
 This CPU implementation fits the long image edge to the model size and pads the short edge. It returns masks at the unpadded inference resolution. Semantic mode uses a single pass rather than the upstream multi-crop benchmark protocol.
 
@@ -123,16 +123,42 @@ Run `./setup-relate.command` to install the default model and the isolated Trans
 | `sam2.1-large` | SAM 2.1 Large · `sam2.1_hiera_large.pt` | Points, boxes, automatic masks and single-target video tracking | [Meta model card](https://huggingface.co/facebook/sam2.1-hiera-large) |
 | `sam3` | SAM 3 · `sam3.pt` | Automatic masks, interactive points and boxes, text and visual exemplars, single- and multi-object tracking | [Meta repository](https://github.com/facebookresearch/sam3) · [Gated checkpoint](https://huggingface.co/facebook/sam3) |
 
-SAM and SAM 2.1 download only the selected checkpoint on the first valid inference request. Downloads resume from `.part` files and must pass size and SHA-256 checks before use. Missing ViT-L (1.25 GB), ViT-H (2.56 GB) and SAM 2.1 Large (898 MB) require confirmation when selected. Canceling restores the previous selection. For these downloads, API clients must send `confirm_download` equal to the selected `model_id` on `/api/segment` or `/api/segment/video`. Check `/api/segment/status` for `download_bytes` and `confirm_download` before submitting.
+SAM and SAM 2.1 download only the selected checkpoint on the first valid inference request. Downloads resume from `.part` files and must pass size and SHA-256 checks before use. Missing ViT-L (1.25 GB), ViT-H (2.56 GB) and SAM 2.1 Large (898 MB) require confirmation when you start segmentation or tracking. Canceling keeps the selected model and prompts without submitting a request. During a transfer the viewer shows the filename, percentage and total size, then the verification stage. For these downloads, API clients must send `confirm_download` equal to the selected `model_id` on `/api/segment` or `/api/segment/video`. Check `/api/segment/status` for `download_bytes` and `confirm_download` before submitting.
 
 ### Try the same image across models
 
-Open [Segment Anything](http://127.0.0.1:8765/segment.html) after starting the server. The page opens with **SAM ViT-B**, **自动分割 · 整张图像** and `truck.jpg`. Choose any of the 11 images under **官方示例** and switch models without reloading the image. The [sample sources](THIRD_PARTY_NOTICES.md) include SAM, SAM 2, SAM 3 and DINOv3.
+Open [Segment Anything](http://127.0.0.1:8765/segment.html) after starting the server. The page opens with **SAM ViT-B**, **自动分割 · 整张图像** and `truck.jpg`. Choose any of the 18 images under **官方示例** and switch models without reloading the image. The [sample sources](THIRD_PARTY_NOTICES.md) include SAM, SAM 2, SAM 3, Ultralytics and DINOv3. The caption below the preview identifies the source independently of the selected model.
+
+For a tested starting point, select an example, click **载入推荐配置** under the preview and then **开始分割**. Try `cups.jpg` for SAM 2.1 Tiny with the default automatic grid, `dogs.jpg` for SAM ViT-B with a box around the black dog, or `court.jpg`, `dancers.jpg` and `zidane.jpg` for SAM 3 with the text prompt `person`. The presets supply editable inputs. All masks are computed locally when you run segmentation.
 
 - For a specific region, select **提示分割** on any SAM model and click or draw a box. Combine positive and negative points with one optional box for the same target.
 - With SAM 3, select **概念分割 · 文本提示 / 视觉示例**. In **分割配置**, choose **文本提示** and compare `truck` with `wheel`, or choose **视觉示例** and draw one box around an example. The latter searches the entire image for similar instances. Try `court.jpg` and draw a tight box around the leftmost player, including the shoes and as little background as possible.
-- For an overview, choose **自动分割 · 整张图像** with any SAM model. Select a mask to highlight it and enable PNG and JSON export. Automatic masks may overlap and have no category names.
+- For an overview, choose **自动分割 · 整张图像** with any SAM model. Select a mask to highlight it and enable PNG and JSON export. Automatic masks may overlap and have no category names. In **分割配置**, adjust the grid density and quality filters, then click **开始分割** to apply them. Settings are kept separately for each model until the page reloads. **恢复默认** resets the current model. Automatic results and exported JSON include the three applied values.
+
+  | Control | Optional form field | Range | Default |
+  |---|---|---|---|
+  | 采样密度 | `points_per_side` | 1–32 per side | 8 (64 points) |
+  | 预测 IoU 阈值 | `pred_iou_threshold` | 0–1 | 0.80 for SAM 2.1, 0.88 for SAM and SAM 3 |
+  | 稳定性筛选阈值 | `stability_threshold` | 0–1 | 0.95 |
+
 - For category labels, select **DINOv3 · EoMT** and choose a [segmentation task](#dinov3-segmentation).
+
+### Read scores and adjust filters
+
+The first card in the sidebar shows the active checkpoint name without its extension. **叠加透明度** stays in the header across models and modes. It changes the preview immediately without running inference.
+
+| Image mode | Score shown in **分割结果** | Controls in **分割配置** |
+|---|---|---|
+| SAM, SAM 2.1 and SAM 3 · automatic | Estimated IoU | Sampling density, predicted IoU and stability (see above) |
+| SAM, SAM 2.1 and SAM 3 · point or box | Estimated IoU for up to three candidate masks | Point and box tools only |
+| SAM 3 · text or visual example | Detection confidence | `score_threshold` (0.50), saved separately for each prompt type |
+| EoMT · instance | Instance confidence | `score_threshold` (0.50) |
+| EoMT · panoptic | No per-region score | Class confidence (0.80) and overlap threshold (0.80) |
+| EoMT · semantic | No per-region score | Every pixel receives a class |
+
+Estimated IoU describes predicted mask quality. SAM 3 concept segmentation returns a confidence score for each match. A high score for `person` on `court.jpg` says little about how precisely the mask follows the player’s outline. The concept result contains no separate IoU estimate.
+
+Use the menu in **分割结果** to sort by descending area or score. Tasks without scores offer model order and area. Sorting preserves each mask’s ID, preview color and selection. After changing a filter, click **开始分割** to apply it. **恢复默认** resets the current configuration.
 
 ### Track objects in a video
 
@@ -146,7 +172,7 @@ Choose **视频跟踪分割** with any SAM 2.1 model or SAM 3. Load `bedroom.mp4
 | SAM 3 · 文本描述 + 首帧锁定跟踪 (default) | Enter an English description such as `people in purple` | Keeps only IDs matched in the first frame. An ID can reappear after an absence. |
 | SAM 3 · 文本描述 + 动态概念跟踪 | Enter a concept such as `person` | Searches each frame and can assign IDs to people who enter later. |
 
-Click **开始跟踪** to run inference. Play the result or use the frame slider to inspect individual masks. At 0% overlay opacity, only the ID labels remain visible. Changing the SAM 3 detection threshold (0.05–0.95, default 0.50) requires another run. Higher thresholds can reduce false matches but may miss targets.
+Click **开始跟踪** to run inference. Play the result or use the frame slider to inspect individual masks. At 0% overlay opacity, only the ID labels remain visible. For SAM 3 text and example-box tracking, changing the detection threshold in **跟踪配置** (0.05–0.95, default 0.50) requires another run. Higher thresholds can reduce false matches but may miss targets.
 
 The browser samples the first six seconds at two frames per second, with a maximum long edge of 640 pixels. Only sampled images go to the local server. SAM 3 uses the Ultralytics interactive or semantic video tracker at 392 pixels. The video API accepts `prompt_mode=text` (default), `prompt` or `exemplar`. Only text supports the dynamic strategy. For spatial prompts, submit `prompts` as JSON with first-frame pixel coordinates. CPU inference can take several minutes. Fast movement and occlusion can cause missed targets or ID changes.
 
@@ -218,7 +244,7 @@ Selecting a YOLOE-26 or WeDetect model shows the required download size. Startin
 
 SAM 2's upstream requirements are newer than this project's validated legacy environment. The CPU image and short-video paths have been tested locally with Python 3.9 / PyTorch 2.2.2. Training and CUDA extensions are untested. The SAM 2 setup script installs auxiliary dependencies under `vendor/sam2-deps/` without upgrading PyTorch. A dedicated SAM 2 image process caches the predictor and image encoding across prompts. Running image inference with any SAM ViT model or SAM 3 releases this process. Video tracking runs separately.
 
-For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/facebook/sam3) at `models/sam3.pt`. Select SAM 3 in Segment Anything, choose **概念分割 · 文本提示 / 视觉示例** and **文本提示**, load `truck.jpg`, enter `truck`, and start segmentation. Choose **自动分割 · 整张图像** to run the SAM 3 interactive predictor with an 8 × 8 grid of points and no text. It returns up to 40 unlabeled masks, which can overlap or omit small objects. The image CPU worker uses Ultralytics 8.4.50 with the project’s PyTorch 2.2.2, OpenCLIP tokenizer, 644-pixel inference size, and a 0.5 confidence threshold. Each request starts a fresh worker and includes model load time.
+For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/facebook/sam3) at `models/sam3.pt`. Select SAM 3 in Segment Anything, choose **概念分割 · 文本提示 / 视觉示例** and **文本提示**, load `truck.jpg`, enter `truck`, and start segmentation. Choose **自动分割 · 整张图像** to run the SAM 3 interactive predictor with a configurable grid of points (8 × 8 by default) and no text. It returns up to 40 unlabeled masks, which can overlap or omit small objects. The image CPU worker uses Ultralytics 8.4.50 with the project’s PyTorch 2.2.2, OpenCLIP tokenizer, 644-pixel inference size, and a configurable detection threshold (default 0.5) for concept prompts. Each request starts a fresh worker and includes model load time.
 
 ### 3. Run
 

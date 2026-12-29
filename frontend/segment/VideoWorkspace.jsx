@@ -1,14 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Examples, Upload } from '../shared/Controls';
-import { drawPrompts, PromptTools, usePrompts } from './Prompts';
-import { drawTracking, track } from './video.mjs';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {Examples, Slider, Upload} from '../shared/Controls';
+import {PromptTools, drawPrompts, usePrompts} from './Prompts';
+import {drawTracking, track} from './video.mjs';
 
-const examples = { 'bedroom.mp4': 'bedroom.mp4', 'dancers.mp4': 'dancers.mp4' };
+const examples = {'bedroom.mp4': 'bedroom.mp4', 'dancers.mp4': 'dancers.mp4'};
 
-function Timeline({ count, playing, setPlaying, index, setIndex }) {
+function Timeline({count, playing, setPlaying, index, setIndex}) {
   const last = count - 1;
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      return;
+    }
     if (index >= last) {
       setPlaying(false);
       return;
@@ -17,13 +19,26 @@ function Timeline({ count, playing, setPlaying, index, setIndex }) {
     return () => clearTimeout(timer);
   }, [playing, index, last, setIndex, setPlaying]);
   function toggle() {
-    if (!playing && index === last) setIndex(0);
+    if (!playing && index === last) {
+      setIndex(0);
+    }
     setPlaying(!playing);
   }
   return (
     <div className="video-timeline">
-      <button id="video-play" aria-label={playing ? 'Pause' : 'Play'} disabled={!count} onClick={toggle}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <button
+        id="video-play"
+        aria-label={playing ? 'Pause' : 'Play'}
+        disabled={!count}
+        onClick={toggle}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
           <path d="M6 3v18l15-9z" />
           <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
         </svg>
@@ -41,29 +56,33 @@ function Timeline({ count, playing, setPlaying, index, setIndex }) {
           setIndex(Number(e.target.value));
         }}
       />
-      <output id="video-position">{count ? `${(index / 2).toFixed(1)} 秒 · ${index + 1} / ${count}` : '—'}</output>
+      <output id="video-position">
+        {count ? `${(index / 2).toFixed(1)} 秒 · ${index + 1} / ${count}` : '—'}
+      </output>
     </div>
   );
 }
 
 export default function VideoWorkspace({
   model,
+  modelName,
   mode,
   setMode,
-  confirmed,
+  beginRun,
+  finishRun,
+  loadingOverlay,
   available,
   busy,
-  setBusy,
   opacity,
-  opacitySlider,
   threshold,
+  setThreshold,
   source,
   videoText,
   setVideoText,
   strategy,
   setStrategy,
 }) {
-  const { media, pending, load } = source;
+  const {media, pending, load} = source;
   const canvas = useRef(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -71,11 +90,13 @@ export default function VideoWorkspace({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const text = mode === 'text',
-    disabled = busy || !!pending;
+  const text = mode === 'text';
+  const disabled = busy || !!pending;
   const controls = usePrompts(mode, disabled || !media, reset, beforeDraw);
-  const { prompt, draft } = controls;
-  const valid = text ? !!videoText.trim() : !!prompt.box || prompt.labels.includes(1);
+  const {prompt, draft} = controls;
+  const valid = text
+    ? !!videoText.trim()
+    : !!prompt.box || prompt.labels.includes(1);
   const frame = result?.frames[index];
   const count = media?.frames.length || 0;
 
@@ -87,7 +108,9 @@ export default function VideoWorkspace({
     setNotice('');
   }
   function beforeDraw() {
-    if (!playing && !index) return true;
+    if (!playing && !index) {
+      return true;
+    }
     setPlaying(false);
     setIndex(0);
     setNotice('已返回首帧，请重新选择');
@@ -97,21 +120,41 @@ export default function VideoWorkspace({
     reset();
   }, [threshold]);
   useLayoutEffect(() => {
-    if (!media) return;
+    if (!media) {
+      return;
+    }
     const ctx = canvas.current.getContext('2d');
     ctx.drawImage(media.frames[index], 0, 0);
-    if (frame) drawTracking(ctx, frame, opacity, mode);
-    if (!index && !text && (!frame || draft)) drawPrompts(canvas.current, prompt, draft, true);
+    if (frame) {
+      drawTracking(ctx, frame, opacity, mode);
+    }
+    if (!index && !text && (!frame || draft)) {
+      drawPrompts(canvas.current, prompt, draft, true);
+    }
   }, [media, index, frame, opacity, mode, prompt, draft, text]);
 
   async function run() {
+    const form = beginRun();
+    if (!form) {
+      return;
+    }
     reset();
-    setBusy(true);
     setElapsed(0);
     const started = Date.now();
-    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    const timer = setInterval(
+      () => setElapsed(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
     try {
-      const next = await track(media, model, confirmed, mode, videoText, strategy, threshold, prompt);
+      const next = await track(
+        media,
+        form,
+        mode,
+        videoText,
+        strategy,
+        threshold,
+        prompt,
+      );
       setResult(next);
       setIndex(0);
       setPlaying(next.count > 0);
@@ -119,21 +162,43 @@ export default function VideoWorkspace({
       setError(e.message);
     } finally {
       clearInterval(timer);
-      setBusy(false);
+      finishRun();
     }
   }
   function status() {
-    if (pending) return '正在抽帧';
-    if (busy) return elapsed ? `正在跟踪 · ${elapsed} 秒` : '正在跟踪';
-    if (error) return '跟踪失败';
-    if (notice) return notice;
-    if (result) return result.count ? '跟踪完成' : '未找到目标';
+    if (pending) {
+      return '正在抽帧';
+    }
+    if (loadingOverlay) {
+      return '正在准备权重';
+    }
+    if (busy) {
+      return elapsed ? `正在跟踪 · ${elapsed} 秒` : '正在跟踪';
+    }
+    if (error) {
+      return '跟踪失败';
+    }
+    if (notice) {
+      return notice;
+    }
+    if (result) {
+      return result.count ? '跟踪完成' : '未找到目标';
+    }
     return valid ? '待跟踪' : '请选择目标';
   }
   function report() {
-    if (busy) return '正在加载模型并跟踪目标，CPU 推理可能需要数分钟。';
-    if (error) return error;
-    if (!result) return '跟踪完成后可逐帧查看掩膜，相同 ID 使用相同颜色。';
+    if (loadingOverlay) {
+      return '权重下载并校验后自动开始跟踪。';
+    }
+    if (busy) {
+      return '正在加载模型并跟踪目标，CPU 推理可能需要数分钟。';
+    }
+    if (error) {
+      return error;
+    }
+    if (!result) {
+      return '跟踪完成后可逐帧查看掩膜，相同 ID 使用相同颜色。';
+    }
     return result.count
       ? `共 ${result.count} 个跟踪 ID · ${count} 帧 · ${(result.elapsed / 1000).toFixed(1)} 秒`
       : '请更换目标提示后重试。';
@@ -143,7 +208,9 @@ export default function VideoWorkspace({
       <section className="panel sam-viewer">
         <div className="panel-heading">
           <div className="heading-title">
-            <b id="video-name">{pending?.file?.name || pending?.example || media?.name}</b>
+            <b id="video-name">
+              {pending?.file?.name || pending?.example || media?.name}
+            </b>
             <span className="subtle" id="video-size">
               {media && `${media.width} × ${media.height} · ${count} 帧`}
             </span>
@@ -166,7 +233,7 @@ export default function VideoWorkspace({
               id="video-upload"
               inputId="video-file"
               accept="video/*"
-              onFile={(file) => load({ file })}
+              onFile={(file) => load({file})}
               disabled={disabled}
             >
               导入视频
@@ -174,7 +241,7 @@ export default function VideoWorkspace({
             <Examples
               id="video-example"
               value={(pending || media)?.example}
-              onChange={(example) => load({ example })}
+              onChange={(example) => load({example})}
               options={examples}
               disabled={disabled}
             />
@@ -186,18 +253,20 @@ export default function VideoWorkspace({
             width={media?.width}
             height={media?.height}
             id="video-canvas"
-            style={{ cursor: text ? 'default' : 'crosshair' }}
+            style={{cursor: text ? 'default' : 'crosshair'}}
             aria-label="视频画面，支持首帧保留点、排除点和矩形框"
             {...controls.handlers}
           />
+          {loadingOverlay}
         </div>
-        <Timeline {...{ count, playing, setPlaying, index, setIndex }} />
+        <Timeline {...{count, playing, setPlaying, index, setIndex}} />
       </section>
       <aside className="sam-sidebar">
         <section className="panel sam-config">
           <div className="panel-heading">
             <b>跟踪配置</b>
           </div>
+          <h2 className="sam-model-name">{modelName}</h2>
           {model === 'sam3' && (
             <div id="video-controls">
               <label>
@@ -247,16 +316,29 @@ export default function VideoWorkspace({
                   </label>
                   <div id="strategy-help">
                     <p>
-                      <b>首帧锁定跟踪</b> · 只跟踪第一帧中符合描述的目标。途中离开后，如果模型认出原来的
+                      <b>首帧锁定跟踪</b> ·
+                      只跟踪第一帧中符合描述的目标。途中离开后，如果模型认出原来的
                       ID，就会再次显示。
                     </p>
                     <p>
-                      <b>动态概念跟踪</b> · 每帧都按描述寻找目标。后来进入画面的人或物也会获得新 ID。
+                      <b>动态概念跟踪</b> ·
+                      每帧都按描述寻找目标。后来进入画面的人或物也会获得新 ID。
                     </p>
                   </div>
                 </div>
               )}
-              {opacitySlider}
+              {mode !== 'prompt' && (
+                <div id="video-confidence">
+                  <Slider
+                    id="video-threshold"
+                    label="检测置信度阈值"
+                    value={threshold}
+                    onChange={setThreshold}
+                    disabled={disabled}
+                    hint="调整后需重新跟踪"
+                  />
+                </div>
+              )}
             </div>
           )}
           {!text && (
@@ -293,7 +375,8 @@ export default function VideoWorkspace({
             <b>视频采样</b>
           </div>
           <p className="sam-help">
-            本机 CPU 处理前 6 秒，每秒采样 2 帧，最长边 640 像素。播放和跟踪均使用采样画面。官方示例已预先抽帧。
+            本机 CPU 处理前 6 秒，每秒采样 2 帧，最长边 640
+            像素。播放和跟踪均使用采样画面。官方示例已预先抽帧。
           </p>
         </section>
       </aside>

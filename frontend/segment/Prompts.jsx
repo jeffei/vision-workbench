@@ -1,22 +1,34 @@
-import { useContext, useRef, useState } from 'react';
-import { ToastContext } from '../shared/hooks';
+import {useContext, useRef, useState} from 'react';
+import {ToastContext} from '../shared/hooks';
 
-const empty = { points: [], labels: [], box: null };
+const empty = {points: [], labels: [], box: null};
 
 function position(e, clamp = false) {
   const canvas = e.currentTarget;
-  const r = canvas.getBoundingClientRect(),
-    s = Math.min(r.width / canvas.width, r.height / canvas.height);
-  const x = (e.clientX - r.left - (r.width - canvas.width * s) / 2) / s,
-    y = (e.clientY - r.top - (r.height - canvas.height * s) / 2) / s;
-  if (!clamp && (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height)) return null;
-  return [Math.max(0, Math.min(canvas.width - 1, x)), Math.max(0, Math.min(canvas.height - 1, y))];
+  const r = canvas.getBoundingClientRect();
+  const s = Math.min(r.width / canvas.width, r.height / canvas.height);
+  const x = (e.clientX - r.left - (r.width - canvas.width * s) / 2) / s;
+  const y = (e.clientY - r.top - (r.height - canvas.height * s) / 2) / s;
+  if (!clamp && (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height)) {
+    return null;
+  }
+  return [
+    Math.max(0, Math.min(canvas.width - 1, x)),
+    Math.max(0, Math.min(canvas.height - 1, y)),
+  ];
 }
 
-export function drawPrompts(canvas, { points, labels, box }, draft, video = false) {
-  const ctx = canvas.getContext('2d'),
-    rect = canvas.getBoundingClientRect();
-  const scale = video ? 1 : Math.min(rect.width / canvas.width, rect.height / canvas.height) || 1;
+export function drawPrompts(
+  canvas,
+  {points, labels, box},
+  draft,
+  video = false,
+) {
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const scale = video
+    ? 1
+    : Math.min(rect.width / canvas.width, rect.height / canvas.height) || 1;
   points.forEach(([x, y], i) => {
     ctx.beginPath();
     ctx.arc(x, y, 5 / scale, 0, Math.PI * 2);
@@ -34,9 +46,12 @@ export function drawPrompts(canvas, { points, labels, box }, draft, video = fals
   }
 }
 
-export function usePrompts(mode, disabled, onEdit, beforeDraw) {
+/** Keeps points and the optional box in the same coordinates as the media. */
+export function usePrompts(mode, disabled, onEdit, beforeDraw, initialBox) {
   const toast = useContext(ToastContext);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState(() =>
+    initialBox ? [{...empty, box: initialBox}] : [],
+  );
   const [tool, setTool] = useState(mode === 'exemplar' ? 'box' : 'positive');
   const [draft, setDraft] = useState(null);
   const start = useRef(null);
@@ -46,15 +61,28 @@ export function usePrompts(mode, disabled, onEdit, beforeDraw) {
     onEdit();
   }
   function onPointerDown(e) {
-    if (disabled || !['prompt', 'exemplar'].includes(mode) || e.button !== 0 || start.current) return;
-    if (beforeDraw && !beforeDraw()) return;
+    if (
+      disabled ||
+      !['prompt', 'exemplar'].includes(mode) ||
+      e.button !== 0 ||
+      start.current
+    ) {
+      return;
+    }
+    if (beforeDraw && !beforeDraw()) {
+      return;
+    }
     const point = position(e);
-    if (!point) return;
+    if (!point) {
+      return;
+    }
     if (tool === 'box') {
-      start.current = { point, id: e.pointerId };
+      start.current = {point, id: e.pointerId};
       e.currentTarget.setPointerCapture(e.pointerId);
     } else {
-      if (prompt.points.length >= 64) return toast('最多添加 64 个提示点');
+      if (prompt.points.length >= 64) {
+        return toast('最多添加 64 个提示点');
+      }
       edit({
         ...prompt,
         points: [...prompt.points, point],
@@ -63,14 +91,25 @@ export function usePrompts(mode, disabled, onEdit, beforeDraw) {
     }
   }
   function move(e) {
-    if (start.current?.id !== e.pointerId) return;
-    const [x, y] = start.current.point,
-      [r, b] = position(e, true);
-    const box = [Math.min(x, r), Math.min(y, b), Math.max(x, r), Math.max(y, b)];
-    if (e.type === 'pointermove') return setDraft(box);
+    if (start.current?.id !== e.pointerId) {
+      return;
+    }
+    const [x, y] = start.current.point;
+    const [r, b] = position(e, true);
+    const box = [
+      Math.min(x, r),
+      Math.min(y, b),
+      Math.max(x, r),
+      Math.max(y, b),
+    ];
+    if (e.type === 'pointermove') {
+      return setDraft(box);
+    }
     start.current = null;
     setDraft(null);
-    if (e.type === 'pointerup' && Math.abs(r - x) > 2 && Math.abs(b - y) > 2) edit({ ...prompt, box });
+    if (e.type === 'pointerup' && Math.abs(r - x) > 2 && Math.abs(b - y) > 2) {
+      edit({...prompt, box});
+    }
   }
   return {
     prompt,
@@ -88,14 +127,29 @@ export function usePrompts(mode, disabled, onEdit, beforeDraw) {
     clear() {
       edit(empty);
     },
-    handlers: { onPointerDown, onPointerMove: move, onPointerUp: move, onPointerCancel: move },
+    handlers: {
+      onPointerDown,
+      onPointerMove: move,
+      onPointerUp: move,
+      onPointerCancel: move,
+    },
   };
 }
 
-export function PromptTools({ controls, video = false }) {
-  const { mode, prompt, tool, setTool, undo, clear, canUndo, canClear, disabled } = controls;
-  const prefix = video ? 'video-' : '',
-    id = video ? 'video-tool' : 'sam-tool';
+export function PromptTools({controls, video = false}) {
+  const {
+    mode,
+    prompt,
+    tool,
+    setTool,
+    undo,
+    clear,
+    canUndo,
+    canClear,
+    disabled,
+  } = controls;
+  const prefix = video ? 'video-' : '';
+  const id = video ? 'video-tool' : 'sam-tool';
   return (
     <div className="sam-prompt-tools" id={video ? undefined : 'spatial-tools'}>
       {(mode !== 'exemplar' || video) && (
@@ -113,10 +167,18 @@ export function PromptTools({ controls, video = false }) {
           </select>
         </>
       )}
-      <button id={prefix + 'undo'} onClick={undo} disabled={disabled || !canUndo}>
+      <button
+        id={prefix + 'undo'}
+        onClick={undo}
+        disabled={disabled || !canUndo}
+      >
         撤销提示
       </button>
-      <button id={prefix + 'clear'} onClick={clear} disabled={disabled || !canClear}>
+      <button
+        id={prefix + 'clear'}
+        onClick={clear}
+        disabled={disabled || !canClear}
+      >
         清空提示
       </button>
       <span id={prefix + 'prompt-count'}>

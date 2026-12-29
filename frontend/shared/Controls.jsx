@@ -1,5 +1,5 @@
-import { useContext, useRef } from 'react';
-import { ToastContext } from './hooks';
+import {useContext, useRef} from 'react';
+import {ToastContext} from './hooks';
 
 export function Slider({
   id,
@@ -12,13 +12,18 @@ export function Slider({
   step = 0.05,
   disabled,
   percent,
+  formatValue,
 }) {
   return (
     <>
       <div className="threshold">
         <label htmlFor={id}>{label}</label>
         <output id={id + '-value'} htmlFor={id}>
-          {percent ? Math.round(value * 100) + '%' : value.toFixed(2)}
+          {formatValue
+            ? formatValue(value)
+            : percent
+              ? Math.round(value * 100) + '%'
+              : value.toFixed(2)}
         </output>
       </div>
       <input
@@ -49,7 +54,12 @@ export function Upload({
   const toast = useContext(ToastContext);
   return (
     <>
-      <button id={id} className={className} disabled={disabled} onClick={() => input.current.click()}>
+      <button
+        id={id}
+        className={className}
+        disabled={disabled}
+        onClick={() => input.current.click()}
+      >
         {children}
       </button>
       <input
@@ -62,8 +72,12 @@ export function Upload({
         onChange={(e) => {
           const file = e.target.files[0];
           e.target.value = '';
-          if (!file) return;
-          if (file.type.startsWith('image/') && file.size > 20 * 1024 * 1024) return toast('图片不能超过 20 MB');
+          if (!file) {
+            return;
+          }
+          if (file.type.startsWith('image/') && file.size > 20 * 1024 * 1024) {
+            return toast('图片不能超过 20 MB');
+          }
           onFile(file);
         }}
       />
@@ -71,13 +85,18 @@ export function Upload({
   );
 }
 
-export function Examples({ id, value, onChange, options, disabled }) {
+export function Examples({id, value, onChange, options, disabled}) {
   return (
     <>
       <label htmlFor={id} className="subtle">
         官方示例
       </label>
-      <select id={id} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      <select
+        id={id}
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
         <option value="" hidden disabled></option>
         {Object.entries(options).map(([key, title]) => (
           <option key={key} value={key}>
@@ -89,7 +108,7 @@ export function Examples({ id, value, onChange, options, disabled }) {
   );
 }
 
-export function ModelOptions({ models, label = (m) => m.label }) {
+export function ModelOptions({models, label = (m) => m.label}) {
   const groups = new Map();
   for (const m of models) {
     const group = m.id.startsWith('relsgg-')
@@ -97,7 +116,9 @@ export function ModelOptions({ models, label = (m) => m.label }) {
         ? 'RelSGG · ViT'
         : 'RelSGG · ConvNeXt'
       : m.label.slice(0, m.label.lastIndexOf('-'));
-    if (!groups.has(group)) groups.set(group, []);
+    if (!groups.has(group)) {
+      groups.set(group, []);
+    }
     groups.get(group).push(m);
   }
   return Array.from(groups, ([family, items]) => (
@@ -111,7 +132,7 @@ export function ModelOptions({ models, label = (m) => m.label }) {
   ));
 }
 
-export function Loading({ id, title, children }) {
+export function Loading({id, title, children}) {
   return (
     <div id={id} className="loading">
       <span className="spinner" />
@@ -121,7 +142,7 @@ export function Loading({ id, title, children }) {
   );
 }
 
-export function ImageHeading({ media, nameId, sizeId }) {
+export function ImageHeading({media, nameId, sizeId}) {
   return (
     <div className="heading-title">
       <b id={nameId}>{media?.name}</b>
@@ -132,10 +153,10 @@ export function ImageHeading({ media, nameId, sizeId }) {
   );
 }
 
-export function Enlarge({ source, media, title, disabled }) {
-  const dialog = useRef(null),
-    preview = useRef(null),
-    backdrop = useRef(false);
+export function Enlarge({source, media, title, disabled}) {
+  const dialog = useRef(null);
+  const preview = useRef(null);
+  const backdrop = useRef(false);
   function open() {
     const canvas = preview.current;
     canvas.width = source.current.width;
@@ -147,12 +168,19 @@ export function Enlarge({ source, media, title, disabled }) {
     const r = dialog.current.getBoundingClientRect();
     return (
       e.target === dialog.current &&
-      (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      (e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom)
     );
   }
   return (
     <>
-      <button className="text-button enlarge-image" disabled={!media || disabled} onClick={open}>
+      <button
+        className="text-button enlarge-image"
+        disabled={!media || disabled}
+        onClick={open}
+      >
         放大查看
       </button>
       <dialog
@@ -163,7 +191,9 @@ export function Enlarge({ source, media, title, disabled }) {
           backdrop.current = outside(e);
         }}
         onClick={(e) => {
-          if (backdrop.current && outside(e)) dialog.current.close();
+          if (backdrop.current && outside(e)) {
+            dialog.current.close();
+          }
         }}
         onClose={() => {
           preview.current.width = preview.current.height = 0;
@@ -176,7 +206,11 @@ export function Enlarge({ source, media, title, disabled }) {
               {media?.name} · {media?.width} × {media?.height} · 当前画面快照
             </small>
           </div>
-          <button type="button" aria-label="关闭放大窗口" onClick={() => dialog.current.close()}>
+          <button
+            type="button"
+            aria-label="关闭放大窗口"
+            onClick={() => dialog.current.close()}
+          >
             关闭 ×
           </button>
         </div>
