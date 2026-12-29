@@ -38,8 +38,13 @@ main { max-width: 1600px; padding: 24px 32px 0; }
   display: block; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0;
   background: none; border: 0;
 }
+/* Reserve two lines for model details when the select column is narrow. */
+.intro :is(.model-badge, .rel-model-card, .sam-control):has(select) { container-type: inline-size; }
+@container (max-width: 200px) {
+  .intro select + small { min-height: 2lh; }
+}
 :is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) label {
-  display: block; margin: 0 0 4px; color: var(--text); font-size: 12px; font-weight: 500;
+  display: block; margin: 0 0 4px; color: var(--text); font-size: 12px; font-weight: 500; line-height: 17px;
 }
 :is(#see-view, #relate-view, #segment-view) :is(.see-controls, .rel-models, .sam-controls) small {
   color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 4px;
@@ -59,11 +64,26 @@ main { max-width: 1600px; padding: 24px 32px 0; }
 }
 :is(#see-view, #relate-view, #segment-view) input[type=range] { accent-color: var(--accent); width: 100%; margin: 8px 0; }
 :is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 14px;
+  display: grid; grid-template: 17px 32px auto / minmax(0, 1fr); gap: 4px;
+  align-items: center; align-content: start;
 }
-:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) :is(.threshold, input, small) {
+:is(#see-view, #relate-view, #segment-view) .intro :is(.see-threshold, .rel-threshold-card, .sam-opacity, #video-confidence) :is(.threshold, label, input, small) {
   margin: 0;
 }
+:is(.workspace, .rel-workspace, .sam-workspace) {
+  grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
+}
+@media (min-width: 1500px) {
+  :is(.workspace, .rel-workspace, .sam-workspace) { grid-template-columns: minmax(0, 1fr) 375px; }
+}
+@media (max-width: 1150px) {
+  :is(.workspace, .rel-workspace, .sam-workspace) { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@media (max-width: 800px) {
+  :is(.workspace, .rel-workspace, .sam-workspace) { grid-template-columns: minmax(0, 1fr); }
+}
+.rel-view-actions { flex-wrap: wrap; }
+#rel-show-all { white-space: nowrap; }
 .panel { border-radius: 12px; }
 .panel-heading { min-height: 44px; height: auto; padding: 12px 16px; border-color: var(--border); }
 .heading-title { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }

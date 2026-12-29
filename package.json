@@ -1,0 +1,17 @@
+{
+  "name": "vision-workbench",
+  "private": true,
+  "scripts": {
+    "build": "esbuild frontend/main.jsx --bundle --jsx=automatic --minify --outfile=web/dist/app.js",
+    "watch": "npm run build -- --watch",
+    "test": "npm run build && node --test tests/*.cjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "playwright-core": "1.65.0"
+  }
+}

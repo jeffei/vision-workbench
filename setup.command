@@ -5,6 +5,8 @@ if ! command -v uv >/dev/null; then
   echo '请先安装 uv：https://docs.astral.sh/uv/getting-started/installation/'
   exit 1
 fi
+npm ci
+npm run build
 git submodule update --init --recursive
 uv venv --python python3 .venv
 uv pip install --python .venv/bin/python 'setuptools<81' wheel

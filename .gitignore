@@ -31,3 +31,7 @@ __pycache__/
 /vendor/relate-deps/
 /vendor/wedetect/
 /vendor/wedetect-ref-deps/
+
+# React dependencies and local build
+/node_modules/
+/web/dist/

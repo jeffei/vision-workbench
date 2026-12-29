@@ -186,10 +186,10 @@ GitHub's source ZIP does not contain submodule contents. Use Git to obtain a wor
 
 ### 2. Install
 
-The provided `.command` scripts target **macOS with zsh**. The previously validated environment is Intel macOS, Python 3.9.6, PyTorch 2.2.2, and CPU inference. Other platforms and fresh installations have not been fully validated. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and a compatible Python interpreter first.
+The provided `.command` scripts target **macOS with zsh**. The previously validated environment is Intel macOS, Python 3.9.6, PyTorch 2.2.2, and CPU inference. Other platforms and fresh installations have not been fully validated. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a compatible Python interpreter and Node.js 22.13+ with npm first.
 
 ```sh
-./setup.command          # Base environment, YOLOE-v8-S and MobileCLIP weights
+./setup.command          # React build, base environment, YOLOE-v8-S and MobileCLIP weights
 ./setup-detection.command # Optional YOLOE-26, WeDetect and WeDetect-Ref-2B runtimes
 ./setup-relate.command   # Optional: default relationship model
 ./setup-segment.command  # Optional: SAM ViT-B/L/H runtime
@@ -228,6 +228,23 @@ For SAM 3, place the authorized [Meta checkpoint](https://huggingface.co/faceboo
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the terminal running; press Ctrl+C to stop. The server binds to localhost by default.
 
+### React frontend
+
+Use Node.js 22.13+ and npm. A fresh `./setup.command` installs the locked npm dependencies and builds the frontend. For an existing Python installation, run the following once from the repository root.
+
+```sh
+npm ci
+npm run build
+```
+
+FastAPI serves the generated `web/dist/app.js` at the same origin as the API. No separate frontend server is needed. During development, run `npm run watch` alongside FastAPI and reload the browser after edits. Rebuild before distributing the `web/` directory.
+
+- `frontend/main.jsx` mounts the React tree. Detection and relationship review stay mounted when switching tabs at `/` and `/#relate`. Segmentation uses `/segment.html`, including the `?model=sam3` and `?model=eomt` shortcuts.
+- `frontend/detect/` contains the detection form, scene presets, reference editor, drawing algorithms, results and dataset exports.
+- `frontend/relate/` handles relationship analysis, review decisions and evidence packages.
+- `frontend/segment/` contains model and mode configuration, image masks, video tracking and shared point/box prompts.
+- `frontend/shared/` provides common controls, request and media helpers. Existing styles and sample files remain in `web/`.
+
 ## Usage notes and limitations
 
 - Import a local image or use a bundled example. Detect Anything and the SAM 2 and SAM 3 video modes also accept browser-decodable video such as H.264 MP4.
@@ -250,7 +267,8 @@ relation/                  RelSGG catalog, ONNX inference and isolated PyTorch b
 segmentation/              SAM image and video routes, DINOv3 + EoMT routes and workers
 segmentation/eomt_data/    COCO and ADE20K category labels
 models/                    Local model weights and generated embeddings (ignored by Git)
-web/                       Browser interface, exports, and example images and clips
+frontend/                  React workspaces, shared components and canvas algorithms
+web/                       HTML entries, CSS, JSZip, examples and local build output
 tests/                     Frontend regression and Python tests
 vendor/yoloe/              YOLOE submodule, including its bundled dependencies
 vendor/relate-anything/    RelateAnything submodule
@@ -272,7 +290,7 @@ Model weights, local environments, generated results and optional runtime instal
 Checks that do not load large models:
 
 ```sh
-node --test tests/*.cjs
+npm test  # Builds React and runs unit and browser tests using installed Google Chrome
 .venv/bin/python -m unittest tests.test_check_deps tests.test_detection_weights tests.test_relation.RelationBundle
 .venv/bin/python -m unittest discover -s tests -p 'test_segment*.py'
 # After running setup-eomt.command
