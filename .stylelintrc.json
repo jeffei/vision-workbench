@@ -1,0 +1,12 @@
+{
+  "extends": "stylelint-config-recommended",
+  "rules": {
+    "color-hex-length": "short",
+    "selector-type-case": "lower",
+    "rule-empty-line-before": [
+      "always",
+      {"except": ["first-nested"], "ignore": ["after-comment"]}
+    ],
+    "no-descending-specificity": null
+  }
+}

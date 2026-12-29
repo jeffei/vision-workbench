@@ -1,7 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createDrawing, drawRegions, simplifyContour } = require('../frontend/detect/drawing.mjs');
-const { buildTrainingZip } = require('../frontend/detect/training.mjs');
+const {
+  createDrawing,
+  drawRegions,
+  simplifyContour,
+} = require('../frontend/detect/drawing.mjs');
+const {buildTrainingZip} = require('../frontend/detect/training.mjs');
 const JSZip = require('../web/vendor/jszip.min.js');
 
 function drawing(tool = 'shape') {
@@ -10,7 +14,7 @@ function drawing(tool = 'shape') {
   const el = {
     width: 800,
     height: 400,
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+    getBoundingClientRect: () => ({left: 0, top: 0, width: 400, height: 300}),
     setPointerCapture() {},
     hasPointerCapture: () => true,
     releasePointerCapture() {},
@@ -23,13 +27,22 @@ function drawing(tool = 'shape') {
     dblclick: 'onDoubleClick',
   };
   const event = (type, x, y, detail = 1) =>
-    handlers[names[type]]({ type, currentTarget: el, clientX: x, clientY: y, button: 0, pointerId: 1, detail });
+    handlers[names[type]]({
+      type,
+      currentTarget: el,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+      detail,
+    });
   const click = (x, y, detail = 1) => {
     event('pointerdown', x, y, detail);
     event('pointerup', x, y, detail);
   };
-  return { event, click, ...editor };
+  return {event, click, ...editor};
 }
+
 test('four-vertex polygon closes at origin and remains editable in letterboxed canvas', () => {
   const d = drawing();
   d.click(100, 10);
@@ -63,12 +76,13 @@ test('four-vertex polygon closes at origin and remains editable in letterboxed c
         (...args) =>
           calls.push([key, ...args]),
       set: () => true,
-    }
+    },
   );
   drawRegions(pen, 800, d.snapshot());
   assert.equal(calls.filter((c) => c[0] === 'strokeRect').length, 0);
   assert.equal(calls.filter((c) => c[0] === 'arc').length, 4);
 });
+
 test('double-click closes without duplicate terminal vertex', () => {
   const d = drawing();
   [
@@ -81,6 +95,7 @@ test('double-click closes without duplicate terminal vertex', () => {
   assert.equal(d.snapshot().regions[0].length, 3);
   assert.equal(d.snapshot().draft, null);
 });
+
 test('box pointer capture clamps outside coordinates and cancel discards draft', () => {
   const d = drawing('box');
   d.event('pointerdown', 50, 100);
@@ -93,6 +108,7 @@ test('box pointer capture clamps outside coordinates and cancel discards draft',
   assert.equal(d.snapshot().regions.length, 1);
   assert.equal(d.snapshot().draft, null);
 });
+
 test('press-drag draws a continuous contour and releasing closes it for vertex editing', () => {
   const d = drawing();
   d.event('pointerdown', 50, 100);
@@ -114,6 +130,7 @@ test('press-drag draws a continuous contour and releasing closes it for vertex e
   assert.deepEqual(d.snapshot().regions[0][0], [120, 80]);
   assert.equal(d.snapshot().regions.length, 1);
 });
+
 test('cancelled freehand stroke is discarded and tiny pointer jitter does not add vertices', () => {
   const d = drawing();
   d.event('pointerdown', 50, 100);
@@ -129,10 +146,18 @@ test('cancelled freehand stroke is discarded and tiny pointer jitter does not ad
 test('dense freehand rectangle becomes four corners on release', () => {
   const d = drawing();
   d.event('pointerdown', 50, 100);
-  for (let x = 60; x <= 200; x += 10) d.event('pointermove', x, 100);
-  for (let y = 110; y <= 200; y += 10) d.event('pointermove', 200, y);
-  for (let x = 190; x >= 50; x -= 10) d.event('pointermove', x, 200);
-  for (let y = 190; y >= 100; y -= 10) d.event('pointermove', 50, y);
+  for (let x = 60; x <= 200; x += 10) {
+    d.event('pointermove', x, 100);
+  }
+  for (let y = 110; y <= 200; y += 10) {
+    d.event('pointermove', 200, y);
+  }
+  for (let x = 190; x >= 50; x -= 10) {
+    d.event('pointermove', x, 200);
+  }
+  for (let y = 190; y >= 100; y -= 10) {
+    d.event('pointermove', 50, y);
+  }
   assert.ok(d.snapshot().draft.length > 40);
   d.event('pointerup', 50, 100);
   assert.deepEqual(d.snapshot().regions[0], [
@@ -142,9 +167,10 @@ test('dense freehand rectangle becomes four corners on release', () => {
     [100, 300],
   ]);
 });
+
 test('round contours lose dense samples while concave corners and tiny polygons survive', () => {
-  const d = drawing();
-  const points = Array.from({ length: 121 }, (_, i) => [
+  drawing();
+  const points = Array.from({length: 121}, (_, i) => [
     200 + 100 * Math.cos((i * Math.PI) / 60),
     200 + 100 * Math.sin((i * Math.PI) / 60),
   ]);
@@ -160,7 +186,7 @@ test('round contours lose dense samples while concave corners and tiny polygons 
         [50, 40],
         [0, 100],
       ],
-      8
+      8,
     ),
     [
       [0, 0],
@@ -168,7 +194,7 @@ test('round contours lose dense samples while concave corners and tiny polygons 
       [100, 100],
       [50, 40],
       [0, 100],
-    ]
+    ],
   );
   assert.equal(
     simplifyContour(
@@ -178,29 +204,34 @@ test('round contours lose dense samples while concave corners and tiny polygons 
         [1, 1],
         [0, 1],
       ],
-      8
+      8,
     ).length,
-    3
+    3,
   );
 });
+
 test('YOLO and COCO exports use the same visual name as detection results', async () => {
   const exportFrames = [
     {
-      image: { arrayBuffer: async () => new ArrayBuffer(0) },
+      image: {arrayBuffer: async () => new ArrayBuffer(0)},
       width: 100,
       height: 100,
       mode: 'visual',
-      detections: [{ class_id: 0, label: '行人', box: [10, 10, 50, 50] }],
+      detections: [{class_id: 0, label: '行人', box: [10, 10, 50, 50]}],
     },
   ];
   for (const format of ['yolo', 'coco']) {
     const blob = await buildTrainingZip(format, exportFrames, ['行人']);
     const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-    if (format === 'yolo') assert.match(await zip.file('data.yaml').async('string'), /行人/);
-    else
+    if (format === 'yolo') {
+      assert.match(await zip.file('data.yaml').async('string'), /行人/);
+    } else {
       assert.equal(
-        JSON.parse(await zip.file('annotations/instances_train.json').async('string')).categories[0].name,
-        '行人'
+        JSON.parse(
+          await zip.file('annotations/instances_train.json').async('string'),
+        ).categories[0].name,
+        '行人',
       );
+    }
   }
 });

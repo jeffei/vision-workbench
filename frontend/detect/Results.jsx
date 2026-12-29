@@ -1,10 +1,10 @@
-import { useContext, useState } from 'react';
-import { ToastContext } from '../shared/hooks';
-import { download, downloadJSON } from '../shared/media.mjs';
-import { buildTrainingZip } from './training.mjs';
-import { classColor, filterDetections } from './results.mjs';
+import {useContext, useState} from 'react';
+import {ToastContext} from '../shared/hooks';
+import {download, downloadJSON} from '../shared/media.mjs';
+import {buildTrainingZip} from './training.mjs';
+import {classColor, filterDetections} from './results.mjs';
 
-export function Insights({ model, mode, result, frames }) {
+export function Insights({model, mode, result, frames}) {
   const zh = model.language === 'zh';
   const suffix = mode === 'free' ? (zh ? '-Uni' : '-PF') : '';
   const descriptions = {
@@ -16,7 +16,7 @@ export function Insights({ model, mode, result, frames }) {
   const counts = new Map();
   for (const d of result?.detections || []) {
     const count = counts.get(d.label)?.count || 0;
-    counts.set(d.label, { count: count + 1, color: classColor(d.class_id) });
+    counts.set(d.label, {count: count + 1, color: classColor(d.class_id)});
   }
   const max = Math.max(...Array.from(counts.values(), (v) => v.count));
   return (
@@ -43,7 +43,9 @@ export function Insights({ model, mode, result, frames }) {
         </div>
         <div className="overview-foot">
           <span id="result-origin">
-            {result ? `模型推理耗时 ${result.inference_ms} ms · ${result.model}` : '等待真实推理'}
+            {result
+              ? `模型推理耗时 ${result.inference_ms} ms · ${result.model}`
+              : '等待真实推理'}
           </span>
           <span id="frame-count">{frames} 帧已分析</span>
         </div>
@@ -57,40 +59,49 @@ export function Insights({ model, mode, result, frames }) {
         </div>
         <div id="bars" className="bars">
           {counts.size ? (
-            Array.from(counts, ([name, { count, color }]) => (
+            Array.from(counts, ([name, {count, color}]) => (
               <div className="bar-row" key={name}>
                 <span className="bar-label">{name}</span>
                 <div className="bar-track">
                   <div
                     className="bar-fill"
-                    style={{ width: Math.round((count / max) * 100) + '%', background: color }}
+                    style={{
+                      width: Math.round((count / max) * 100) + '%',
+                      background: color,
+                    }}
                   />
                 </div>
                 <span className="bar-val">{count}</span>
               </div>
             ))
           ) : (
-            <p className="empty">{result ? '未识别到任何目标' : '点击「开始检测」分析当前画面'}</p>
+            <p className="empty">
+              {result ? '未识别到任何目标' : '点击「开始检测」分析当前画面'}
+            </p>
           )}
         </div>
-        <div className="legend-note">按当前帧统计，重复出现的目标不跨帧去重</div>
+        <div className="legend-note">
+          按当前帧统计，重复出现的目标不跨帧去重
+        </div>
       </section>
     </>
   );
 }
 
-export function Records({ result, training, visualLabel }) {
+export function Records({result, training, visualLabel}) {
   const [format, setFormat] = useState('yolo');
   const toast = useContext(ToastContext);
   function exportJSON() {
-    if (!result) return toast('暂无检测数据');
+    if (!result) {
+      return toast('暂无检测数据');
+    }
     downloadJSON(result, `detection_${Date.now()}.json`);
     toast('已导出 JSON');
   }
   async function exportZip() {
     try {
       const frames = Array.from(training.values(), (frame) =>
-        filterDetections(frame, result.threshold, visualLabel)
+        filterDetections(frame, result.threshold, visualLabel),
       );
       const zip = await buildTrainingZip(format, frames, result.classes);
       download(zip, `${format.toUpperCase()}_dataset_${Date.now()}.zip`);
@@ -110,11 +121,19 @@ export function Records({ result, training, visualLabel }) {
         </div>
         <div className="training-export">
           <label htmlFor="train-format">训练标注</label>
-          <select id="train-format" value={format} onChange={(e) => setFormat(e.target.value)}>
+          <select
+            id="train-format"
+            value={format}
+            onChange={(e) => setFormat(e.target.value)}
+          >
             <option value="yolo">YOLO 检测框</option>
             <option value="coco">COCO Detection</option>
           </select>
-          <button id="export-training" disabled={!training.size} onClick={exportZip}>
+          <button
+            id="export-training"
+            disabled={!training.size}
+            onClick={exportZip}
+          >
             导出 ZIP ↓
           </button>
           <small id="training-count">{training.size} 张图像</small>
@@ -134,12 +153,18 @@ export function Records({ result, training, visualLabel }) {
                   <b>{d.label}</b>
                 </span>
                 <span>{(d.confidence * 100).toFixed(1)}%</span>
-                <span className="subtle">[{d.box.map(Math.round).join(', ')}]</span>
+                <span className="subtle">
+                  [{d.box.map(Math.round).join(', ')}]
+                </span>
                 <span className="tag">检出</span>
               </div>
             ))
           ) : (
-            <div className="log-empty">{result ? '当前画面未检测到目标' : '检测完成后，在这里查看目标明细'}</div>
+            <div className="log-empty">
+              {result
+                ? '当前画面未检测到目标'
+                : '检测完成后，在这里查看目标明细'}
+            </div>
           )}
         </div>
       </div>

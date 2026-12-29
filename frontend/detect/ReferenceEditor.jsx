@@ -1,22 +1,35 @@
-import { useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { Upload } from '../shared/Controls';
-import { drawRegions } from './drawing.mjs';
+import {useLayoutEffect, useMemo, useReducer, useRef} from 'react';
+import {Upload} from '../shared/Controls';
+import {drawRegions} from './drawing.mjs';
 
-export default function ReferenceEditor({ drawing, image, external, video, busy, onSource, onUpload, onClear }) {
-  const dialog = useRef(null),
-    thumb = useRef(null),
-    editor = useRef(null);
+export default function ReferenceEditor({
+  drawing,
+  image,
+  external,
+  video,
+  busy,
+  onSource,
+  onUpload,
+  onClear,
+}) {
+  const dialog = useRef(null);
+  const thumb = useRef(null);
+  const editor = useRef(null);
   const [, redraw] = useReducer((n) => n + 1, 0);
   const handlers = useMemo(() => drawing.handlers(redraw), [drawing]);
   const state = drawing.snapshot();
-  const count = state.regions.length,
-    shape = state.drawingTool === 'shape';
+  const count = state.regions.length;
+  const shape = state.drawingTool === 'shape';
   useLayoutEffect(() => {
     for (const canvas of [thumb.current, editor.current]) {
-      if (canvas === editor.current && !dialog.current.open) continue;
+      if (canvas === editor.current && !dialog.current.open) {
+        continue;
+      }
       canvas.width = image?.width || 0;
       canvas.height = image?.height || 0;
-      if (!image) continue;
+      if (!image) {
+        continue;
+      }
       const ctx = canvas.getContext('2d');
       ctx.drawImage(image, 0, 0);
       drawRegions(ctx, canvas.width, state);
@@ -39,10 +52,23 @@ export default function ReferenceEditor({ drawing, image, external, video, busy,
           放大标注 ↗
         </button>
       </div>
-      <div id="reference-preview" className={'reference-preview' + (image ? ' has-image' : '')}>
-        <canvas ref={thumb} id="ref-thumb" aria-label="参考图缩略图，可直接框选或手绘" {...events} />
+      <div
+        id="reference-preview"
+        className={'reference-preview' + (image ? ' has-image' : '')}
+      >
+        <canvas
+          ref={thumb}
+          id="ref-thumb"
+          aria-label="参考图缩略图，可直接框选或手绘"
+          {...events}
+        />
         {external && (
-          <Upload id="upload-reference" inputId="reference-file" onFile={onUpload} disabled={busy}>
+          <Upload
+            id="upload-reference"
+            inputId="reference-file"
+            onFile={onUpload}
+            disabled={busy}
+          >
             {image ? '更换参考图片' : '选择参考图片'}
           </Upload>
         )}
@@ -92,7 +118,9 @@ export default function ReferenceEditor({ drawing, image, external, video, busy,
         </button>
       </div>
       <p id="region-status">
-        {count ? `已标注 ${count} 个区域 · 同一目标类${shape ? ' · 拖动圆点调整轮廓' : ''}` : '尚未标注目标'}
+        {count
+          ? `已标注 ${count} 个区域 · 同一目标类${shape ? ' · 拖动圆点调整轮廓' : ''}`
+          : '尚未标注目标'}
         {shape && ' · 按住鼠标描画，松开自动闭合；也可逐点点击'}
       </p>
       <p className="visual-help" id="reference-note">
@@ -112,7 +140,12 @@ export default function ReferenceEditor({ drawing, image, external, video, busy,
             完成 ✓
           </button>
         </div>
-        <canvas ref={editor} id="ref-editor" aria-label="放大参考图标注画布" {...events} />
+        <canvas
+          ref={editor}
+          id="ref-editor"
+          aria-label="放大参考图标注画布"
+          {...events}
+        />
       </dialog>
     </section>
   );

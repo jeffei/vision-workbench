@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { ToastContext } from './shared/hooks';
-import { request } from './shared/media.mjs';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {ToastContext} from './shared/hooks';
+import {request} from './shared/media.mjs';
 import Detect from './detect/Detect';
 import Relate from './relate/Relate';
 import Segment from './segment/Segment';
 
 const segmentPage = location.pathname === '/segment.html';
 
-function Header({ workspace, select, connection }) {
+function Header({workspace, select, connection}) {
   function fullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen?.().catch(() => {});
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
   }
   return (
     <header>
@@ -25,7 +28,10 @@ function Header({ workspace, select, connection }) {
         </div>
       </a>
       <nav aria-label="能力工作台">
-        {Object.entries({ see: 'Detect Anything', relate: 'Relate Anything' }).map(([id, title]) =>
+        {Object.entries({
+          see: 'Detect Anything',
+          relate: 'Relate Anything',
+        }).map(([id, title]) =>
           segmentPage ? (
             <a key={id} href={id === 'see' ? '/' : '/#relate'}>
               {title}
@@ -40,7 +46,7 @@ function Header({ workspace, select, connection }) {
             >
               {title}
             </button>
-          )
+          ),
         )}
         <a
           href="/segment.html"
@@ -52,11 +58,22 @@ function Header({ workspace, select, connection }) {
       </nav>
       <div className="top-right">
         <span id="connection" className="status">
-          {!segmentPage && <i style={connection === '未连接' ? { background: '#fa86a2' } : undefined} />}
+          {!segmentPage && (
+            <i
+              style={
+                connection === '未连接' ? {background: '#fa86a2'} : undefined
+              }
+            />
+          )}
           {connection}
         </span>
         {!segmentPage && (
-          <button id="fullscreen" className="icon-button" title="全屏展示" onClick={fullscreen}>
+          <button
+            id="fullscreen"
+            className="icon-button"
+            title="全屏展示"
+            onClick={fullscreen}
+          >
             ⛶
           </button>
         )}
@@ -66,7 +83,9 @@ function Header({ workspace, select, connection }) {
 }
 
 function App() {
-  const [workspace, setWorkspace] = useState(location.hash === '#relate' ? 'relate' : 'see');
+  const [workspace, setWorkspace] = useState(
+    location.hash === '#relate' ? 'relate' : 'see',
+  );
   const [connection, setConnection] = useState('连接中');
   const [models, setModels] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -87,11 +106,15 @@ function App() {
     }
   }
   useEffect(() => {
-    if (!segmentPage) refresh();
+    if (!segmentPage) {
+      refresh();
+    }
     return () => clearTimeout(timer.current);
   }, []);
   function select(id) {
-    if (busy) return toast('当前分析完成后再切换工作台');
+    if (busy) {
+      return toast('当前分析完成后再切换工作台');
+    }
     setWorkspace(id);
   }
   return (
@@ -117,7 +140,11 @@ function App() {
           />
         </>
       )}
-      <div id="toast" role="status" className={message ? 'toast' : 'toast hidden'}>
+      <div
+        id="toast"
+        role="status"
+        className={message ? 'toast' : 'toast hidden'}
+      >
         {message}
       </div>
     </ToastContext.Provider>

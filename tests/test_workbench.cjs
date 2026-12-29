@@ -230,6 +230,21 @@ test('slider filters locally, preserves frame count, class colors and JSON thres
   assert.equal(calls.filter((path) => path === '/api/detect').length, 1);
 });
 
+test('Detect lists only the retained example filenames', async () => {
+  await open();
+  const options = page.locator('#detect-example option:not([hidden])');
+  const labels = await options.allTextContents();
+  assert.equal(labels.length, 11);
+  assert.deepEqual(
+    labels,
+    await options.evaluateAll((items) => items.map((item) => item.value)),
+  );
+  for (const label of labels) {
+    assert.match(label, /^[\w-]+\.jpg$/);
+    assert.doesNotMatch(label, /^(boats?|airport)\.jpg$/);
+  }
+});
+
 test('late detection uses the latest slider value, switching images clears old results', async () => {
   let release;
   const blocked = new Promise((resolve) => {

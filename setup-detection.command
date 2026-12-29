@@ -6,18 +6,24 @@ if [[ ! -x .venv/bin/python ]]; then
   exit 1
 fi
 
-# Reuse the workbench's PyTorch, torchvision, NumPy and CLIP without replacing THU-MIG.
-uv pip install --python .venv/bin/python --target vendor/detect-deps --no-deps \
-  ultralytics==8.4.262 transformers==4.46.3 huggingface-hub==0.26.5 tokenizers==0.20.3 \
-  sentencepiece==0.2.0 pycocotools==2.0.10 mmengine-lite==0.10.7 addict==2.4.0 \
-  termcolor==2.5.0 yapf==0.43.0 platformdirs==4.3.8 tomli==2.2.1
+# Reuse PyTorch, torchvision, NumPy and CLIP without replacing THU-MIG.
+uv pip install --python .venv/bin/python \
+  --target vendor/detect-deps --no-deps \
+  ultralytics==8.4.262 transformers==4.46.3 huggingface-hub==0.26.5 \
+  tokenizers==0.20.3 sentencepiece==0.2.0 pycocotools==2.0.10 \
+  mmengine-lite==0.10.7 addict==2.4.0 termcolor==2.5.0 yapf==0.43.0 \
+  platformdirs==4.3.8 tomli==2.2.1
 # Qwen3-VL needs a newer Transformers version than the WeDetect text tower.
-uv pip install --python .venv/bin/python --target vendor/wedetect-ref-deps --no-deps \
-  transformers==4.57.1 huggingface-hub==0.36.2 tokenizers==0.22.2 safetensors==0.7.0
+uv pip install --python .venv/bin/python \
+  --target vendor/wedetect-ref-deps --no-deps \
+  transformers==4.57.1 huggingface-hub==0.36.2 tokenizers==0.22.2 \
+  safetensors==0.7.0
 
+# Downloads URL $1 to path $2 and checks it against SHA-256 digest $3.
 download_detector_file() {
   local url="$1" dest="$2" digest="$3"
-  if [[ -f "$dest" ]] && echo "$digest  $dest" | shasum -a 256 --check --status; then
+  if [[ -f "$dest" ]] && \
+      echo "$digest  $dest" | shasum -a 256 --check --status; then
     return
   fi
   mkdir -p "$(dirname "$dest")"

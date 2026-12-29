@@ -1,13 +1,21 @@
-import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Enlarge, Examples, ImageHeading, Loading, ModelOptions, Slider, Upload } from '../shared/Controls';
-import { ToastContext, useMedia } from '../shared/hooks';
-import { download, fileSize, readImage, toBlob } from '../shared/media.mjs';
-import { createDrawing } from './drawing.mjs';
-import { filterDetections, paint } from './results.mjs';
-import { scenes } from './scenes.mjs';
-import { Insights, Records } from './Results';
+import {useContext, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {
+  Enlarge,
+  Examples,
+  ImageHeading,
+  Loading,
+  ModelOptions,
+  Slider,
+  Upload,
+} from '../shared/Controls';
+import {ToastContext, useMedia} from '../shared/hooks';
+import {download, fileSize, readImage, toBlob} from '../shared/media.mjs';
+import {createDrawing} from './drawing.mjs';
+import {filterDetections, paint} from './results.mjs';
+import {scenes} from './scenes.mjs';
+import {Insights, Records} from './Results';
 import ReferenceEditor from './ReferenceEditor';
-import { readSource, useDetection } from './useDetection';
+import {readSource, useDetection} from './useDetection';
 
 const defaultModel = {
   id: 'yoloe-v8s',
@@ -17,7 +25,7 @@ const defaultModel = {
   ready_modes: [],
 };
 const examples = Object.fromEntries(
-  Object.entries(scenes).map(([name, cfg]) => [name, `${name}(${cfg.recommended})`])
+  Object.keys(scenes).map((name) => [name, name]),
 );
 const modeLabels = {
   text: 'TEXT PROMPT',
@@ -25,13 +33,26 @@ const modeLabels = {
   free: 'PROMPT-FREE',
   ref: 'REFERRING EXPRESSION',
 };
+
 function sample(name) {
-  return { name, example: name, url: scenes[name].image || '/assets/detect/' + name };
+  return {
+    name,
+    example: name,
+    url: scenes[name].image || '/assets/detect/' + name,
+  };
 }
 
-function Settings({ models, model, mode, change, busy, confidence, setConfidence }) {
-  const bytes = model.download_bytes?.[mode],
-    zh = model.language === 'zh';
+function Settings({
+  models,
+  model,
+  mode,
+  change,
+  busy,
+  confidence,
+  setConfidence,
+}) {
+  const bytes = model.download_bytes?.[mode];
+  const zh = model.language === 'zh';
   const names = {
     free: 'Prompt-Free · 无提示',
     text: zh ? '中文文本提示' : '文本提示',
@@ -50,7 +71,7 @@ function Settings({ models, model, mode, change, busy, confidence, setConfidence
             onChange={(e) =>
               change(
                 models.find((m) => m.id === e.target.value),
-                mode
+                mode,
               )
             }
           >
@@ -70,7 +91,12 @@ function Settings({ models, model, mode, change, busy, confidence, setConfidence
       <div className="model-badge">
         <div>
           <label htmlFor="prompt-select">提示模式</label>
-          <select id="prompt-select" value={mode} disabled={busy} onChange={(e) => change(model, e.target.value)}>
+          <select
+            id="prompt-select"
+            value={mode}
+            disabled={busy}
+            onChange={(e) => change(model, e.target.value)}
+          >
             {Object.entries(names)
               .filter(([value]) => model.modes.includes(value))
               .map(([value, name]) => (
@@ -91,13 +117,18 @@ function Settings({ models, model, mode, change, busy, confidence, setConfidence
         </div>
       </div>
       <div className="model-badge see-threshold">
-        <Slider id="confidence" label="识别置信度阈值" value={confidence} onChange={setConfidence} />
+        <Slider
+          id="confidence"
+          label="识别置信度阈值"
+          value={confidence}
+          onChange={setConfidence}
+        />
       </div>
     </div>
   );
 }
 
-export default function Detect({ active, models, busy, setBusy, refresh }) {
+export default function Detect({active, models, busy, setBusy, refresh}) {
   const toast = useContext(ToastContext);
   const canvas = useRef(null);
   const [modelId, setModelId] = useState(defaultModel.id);
@@ -110,28 +141,38 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
   const [drawing, setDrawing] = useState(() => createDrawing());
   const model = models.find((m) => m.id === modelId) || defaultModel;
   const language = model.language === 'zh' ? 'zh' : 'en';
-  const detection = useDetection({ model, mode, busy, setBusy, refresh });
-  const { clear, current, status, progress } = detection;
+  const detection = useDetection({model, mode, busy, setBusy, refresh});
+  const {clear, current, status, progress} = detection;
   function resetDrawing() {
     setDrawing((old) => createDrawing(old.snapshot().drawingTool));
   }
-  const { media, load, pending } = useMedia(sample('bus.jpg'), readSource, (next) => {
-    setInputs((old) => scenes[next.example] || { ...old, ref: '' });
-    if (!external) resetDrawing();
-    clear();
-  });
+  const {media, load, pending} = useMedia(
+    sample('bus.jpg'),
+    readSource,
+    (next) => {
+      setInputs((old) => scenes[next.example] || {...old, ref: ''});
+      if (!external) {
+        resetDrawing();
+      }
+      clear();
+    },
+  );
   const imported = useMedia(null, readImage, () => {
     resetDrawing();
     clear();
   });
   const cfg = scenes[media?.example];
   const result = useMemo(
-    () => (current ? filterDetections(current.data, confidence, visualLabel) : null),
-    [current, confidence, visualLabel]
+    () =>
+      current ? filterDetections(current.data, confidence, visualLabel) : null,
+    [current, confidence, visualLabel],
   );
   useLayoutEffect(() => {
-    if (!active || !media) return;
-    const draw = () => paint(canvas.current, current?.image || media.image, result, boxes);
+    if (!active || !media) {
+      return;
+    }
+    const draw = () =>
+      paint(canvas.current, current?.image || media.image, result, boxes);
     draw();
     window.addEventListener('resize', draw);
     return () => window.removeEventListener('resize', draw);
@@ -143,12 +184,22 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
     clear();
   }
   function edit(field, value) {
-    setInputs({ ...inputs, [field]: value });
-    if (current) clear();
+    setInputs({...inputs, [field]: value});
+    if (current) {
+      clear();
+    }
   }
   function toggleRun() {
-    if (busy) return detection.stop();
-    detection.run(media, inputs[language], inputs.ref, drawing, external ? imported.media : null);
+    if (busy) {
+      return detection.stop();
+    }
+    detection.run(
+      media,
+      inputs[language],
+      inputs.ref,
+      drawing,
+      external ? imported.media : null,
+    );
   }
   async function screenshot() {
     download(await toBlob(canvas.current), `detection_${Date.now()}.png`);
@@ -166,7 +217,10 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
       {mode === 'text' && (
         <div id="text-settings">
           <label htmlFor="classes" className="field-label">
-            想寻找什么？<span id="classes-hint">{language === 'zh' ? '中文' : '英文'}名称，以逗号分隔</span>
+            想寻找什么？
+            <span id="classes-hint">
+              {language === 'zh' ? '中文' : '英文'}名称，以逗号分隔
+            </span>
           </label>
           <textarea
             id="classes"
@@ -201,7 +255,9 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
             value={inputs.ref}
             onChange={(e) => edit('ref', e.target.value)}
           />
-          <p className="visual-help">可以描述位置、外观和动作。模型先找出候选框，再按描述匹配。</p>
+          <p className="visual-help">
+            可以描述位置、外观和动作。模型先找出候选框，再按描述匹配。
+          </p>
         </div>
       )}
       {mode === 'free' && (
@@ -243,7 +299,7 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
               resetDrawing();
               clear();
             }}
-            onUpload={(file) => imported.load({ file })}
+            onUpload={(file) => imported.load({file})}
             onClear={resetDrawing}
           />
         </>
@@ -260,7 +316,9 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
           <h1>Detect Anything</h1>
           <p>用文本、参考图或内置词表检测目标，核对结果后导出标注。</p>
         </div>
-        <Settings {...{ models, model, mode, change, busy, confidence, setConfidence }} />
+        <Settings
+          {...{models, model, mode, change, busy, confidence, setConfidence}}
+        />
       </section>
       <div className="workspace">
         <section className="viewer panel">
@@ -288,7 +346,7 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
                 inputId="file"
                 accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                 disabled={busy}
-                onFile={(file) => load({ file })}
+                onFile={(file) => load({file})}
               />
               <span className="file-hint">图片 / 视频</span>
               <Examples
@@ -301,11 +359,21 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
             </div>
             <div className="toolbar-right">
               <label className="toggle">
-                <input type="checkbox" id="boxes" checked={boxes} onChange={(e) => setBoxes(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  id="boxes"
+                  checked={boxes}
+                  onChange={(e) => setBoxes(e.target.checked)}
+                />
                 <span />
                 检测框
               </label>
-              <button id="export-image" className="icon-button" title="保存检测截图" onClick={screenshot}>
+              <button
+                id="export-image"
+                className="icon-button"
+                title="保存检测截图"
+                onClick={screenshot}
+              >
                 ↓
               </button>
             </div>
@@ -327,17 +395,30 @@ export default function Detect({ active, models, busy, setBusy, refresh }) {
           <div className="source-row">
             <span id="media-kind">{media?.video ? '视频' : '图片'}</span>
             <span id="source-note">
-              {cfg ? (cfg.note ? `${cfg.group} · ${cfg.note}` : 'Ultralytics 官方示例') : '客户本地素材'}
+              {cfg
+                ? cfg.note
+                  ? `${cfg.group} · ${cfg.note}`
+                  : 'Ultralytics 官方示例'
+                : '客户本地素材'}
             </span>
           </div>
         </section>
         <aside>
           {mode !== 'free' && parameters}
-          <Insights model={model} mode={mode} result={result} frames={current?.frames || 0} />
+          <Insights
+            model={model}
+            mode={mode}
+            result={result}
+            frames={current?.frames || 0}
+          />
           {mode === 'free' && parameters}
         </aside>
       </div>
-      <Records result={result} training={detection.training} visualLabel={visualLabel} />
+      <Records
+        result={result}
+        training={detection.training}
+        visualLabel={visualLabel}
+      />
       <footer>
         <span>
           <i />

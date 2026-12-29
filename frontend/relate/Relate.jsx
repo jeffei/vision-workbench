@@ -1,9 +1,29 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Enlarge, Examples, ImageHeading, Loading, ModelOptions, Slider, Upload } from '../shared/Controls';
-import { ToastContext, useMedia, usePoll } from '../shared/hooks';
-import { downloadProgress, fileSize, readImage, request } from '../shared/media.mjs';
-import { evidence, exportEvidence, paint } from './evidence.mjs';
-import { Review, Summary } from './Review';
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Enlarge,
+  Examples,
+  ImageHeading,
+  Loading,
+  ModelOptions,
+  Slider,
+  Upload,
+} from '../shared/Controls';
+import {ToastContext, useMedia, usePoll} from '../shared/hooks';
+import {
+  downloadProgress,
+  fileSize,
+  readImage,
+  request,
+} from '../shared/media.mjs';
+import {evidence, exportEvidence, paint} from './evidence.mjs';
+import {Review, Summary} from './Review';
 
 const examples = Object.fromEntries(
   [
@@ -17,13 +37,18 @@ const examples = Object.fromEntries(
     'farmer',
     'pigeons',
     'playground',
-  ].map((key) => [key, key + '.jpg'])
+  ].map((key) => [key, key + '.jpg']),
 );
+
 function sample(example) {
-  return { example, name: examples[example], url: '/assets/relate-' + example + '.jpg' };
+  return {
+    example,
+    name: examples[example],
+    url: '/assets/relate-' + example + '.jpg',
+  };
 }
 
-export default function Relate({ active, models, refresh, busy, setBusy }) {
+export default function Relate({active, models, refresh, busy, setBusy}) {
   const canvas = useRef(null);
   const toast = useContext(ToastContext);
   const [catalog, setCatalog] = useState([]);
@@ -37,27 +62,31 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
   const [status, setStatus] = useState('待分析');
   const [progress, setProgress] = useState('');
   const [result, setResult] = useState(null);
-  const { media, pending, load } = useMedia(sample('horse'), readImage, clear);
+  const {media, pending, load} = useMedia(sample('horse'), readImage, clear);
   const detectors = models.filter((m) => m.relate);
-  const det = detectors.find((m) => m.id === detector),
-    rel = catalog.find((m) => m.id === relation);
+  const det = detectors.find((m) => m.id === detector);
+  const rel = catalog.find((m) => m.id === relation);
   const bytes = det?.download_bytes?.free;
   const data = useMemo(
     () =>
       result && {
         ...result,
         relation_threshold: threshold,
-        relations: result.relation_candidates.filter((r) => r.score >= threshold).slice(0, result.relation_limit),
+        relations: result.relation_candidates
+          .filter((r) => r.score >= threshold)
+          .slice(0, result.relation_limit),
       },
-    [threshold, result]
+    [threshold, result],
   );
   const selected = data?.relations.findIndex((r) => r.id === selectedId) ?? -1;
   const view = useMemo(
     () => data && evidence(data, reviews, selected, relatedOnly),
-    [data, reviews, selected, relatedOnly]
+    [data, reviews, selected, relatedOnly],
   );
   useLayoutEffect(() => {
-    if (active && media) paint(canvas.current, media.image, data, view);
+    if (active && media) {
+      paint(canvas.current, media.image, data, view);
+    }
   }, [active, media, data, view]);
 
   async function getModels() {
@@ -70,9 +99,12 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
   useEffect(() => {
     getModels();
   }, []);
-  usePoll(busy ? '/api/relate/models' : null, 1500, ({ progress, download }) => {
-    if (download) setProgress(downloadProgress(download));
-    else if (progress) setProgress(progress);
+  usePoll(busy ? '/api/relate/models' : null, 1500, ({progress, download}) => {
+    if (download) {
+      setProgress(downloadProgress(download));
+    } else if (progress) {
+      setProgress(progress);
+    }
   });
 
   function clear() {
@@ -84,13 +116,19 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
   }
   function adjust(value) {
     setThreshold(value);
-    if (!data) return;
-    if (data.relations[selected]?.score < value) select(null);
+    if (!data) {
+      return;
+    }
+    if (data.relations[selected]?.score < value) {
+      select(null);
+    }
     setStatus('已即时筛选');
   }
   function review(id, state) {
-    setReviews({ ...reviews, [id]: state });
-    if (state === 'dismissed' && selectedId === id) select(null);
+    setReviews({...reviews, [id]: state});
+    if (state === 'dismissed' && selectedId === id) {
+      select(null);
+    }
   }
   async function analyze() {
     clear();
@@ -104,7 +142,11 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
       form.append('threshold', threshold);
       form.append('model_id', detector);
       const result = await request('/api/relate', form);
-      setResult({ ...result, analyzed_at: new Date().toISOString(), filename: media.name });
+      setResult({
+        ...result,
+        analyzed_at: new Date().toISOString(),
+        filename: media.name,
+      });
       setStatus('分析完成');
     } catch (e) {
       setStatus('分析失败');
@@ -117,7 +159,14 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
   }
   async function save() {
     try {
-      await exportEvidence(canvas.current, media.blob, data, reviews, selected, relatedOnly);
+      await exportEvidence(
+        canvas.current,
+        media.blob,
+        data,
+        reviews,
+        selected,
+        relatedOnly,
+      );
       toast('证据包已导出');
     } catch (e) {
       toast(e.message);
@@ -148,7 +197,9 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
               >
                 <ModelOptions
                   models={detectors}
-                  label={(m) => m.label + (m.language === 'zh' ? '-Uni' : ' · Prompt-Free')}
+                  label={(m) =>
+                    m.label + (m.language === 'zh' ? '-Uni' : ' · Prompt-Free')
+                  }
                 />
               </select>
               <small id="rel-detector-state">
@@ -180,7 +231,11 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
               </select>
               <small id="rel-relation-state">
                 {rel
-                  ? rel.description + ' · ' + rel.backend + ' · ' + (rel.installed ? '已下载' : '首次分析自动下载')
+                  ? rel.description +
+                    ' · ' +
+                    rel.backend +
+                    ' · ' +
+                    (rel.installed ? '已下载' : '首次分析自动下载')
                   : '模型状态读取中'}
               </small>
             </div>
@@ -200,7 +255,11 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
       <div className="rel-workspace">
         <section className="panel rel-viewer">
           <div className="panel-heading">
-            <ImageHeading media={media} nameId="rel-file-name" sizeId="rel-resolution" />
+            <ImageHeading
+              media={media}
+              nameId="rel-file-name"
+              sizeId="rel-resolution"
+            />
             <div className="rel-view-actions">
               <Enlarge source={canvas} media={media} title="Relate Anything" />
               <label className="toggle">
@@ -214,7 +273,12 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
                 <span />
                 仅显示关联实体
               </label>
-              <button id="rel-show-all" className="text-button" disabled={!data} onClick={() => select(null)}>
+              <button
+                id="rel-show-all"
+                className="text-button"
+                disabled={!data}
+                onClick={() => select(null)}
+              >
                 全部标注
               </button>
               <span id="rel-status" className="tag">
@@ -232,7 +296,12 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
               >
                 分析关系
               </button>
-              <Upload id="rel-upload" inputId="rel-file" disabled={busy} onFile={(file) => load({ file })} />
+              <Upload
+                id="rel-upload"
+                inputId="rel-file"
+                disabled={busy}
+                onFile={(file) => load({file})}
+              />
               <Examples
                 id="rel-example"
                 options={examples}
@@ -267,7 +336,11 @@ export default function Relate({ active, models, refresh, busy, setBusy }) {
           </div>
           <Summary data={data} visible={view?.visible} reviews={reviews} />
         </section>
-        <Review {...{ data, selected, select, filter, setFilter, reviews }} onReview={review} onExport={save} />
+        <Review
+          {...{data, selected, select, filter, setFilter, reviews}}
+          onReview={review}
+          onExport={save}
+        />
       </div>
       <footer>
         <span>

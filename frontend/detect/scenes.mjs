@@ -1,7 +1,6 @@
 export const scenes = {
   'bus.jpg': {
     group: 'Ultralytics',
-    recommended: 'YOLOE-26-S',
     image: '/assets/street.jpg',
     ref: '公交车前，穿黑色外套、戴墨镜的男人',
     en: 'person, bus, car, bicycle, traffic light',
@@ -9,7 +8,6 @@ export const scenes = {
   },
   'zidane.jpg': {
     group: 'Ultralytics',
-    recommended: 'YOLOE-26-S',
     image: '/assets/sports.jpg',
     ref: '伸出手臂指向右边的人',
     en: 'person, tie',
@@ -17,7 +15,6 @@ export const scenes = {
   },
   'horses.jpg': {
     group: 'YOLOE-26 · COCO8-seg',
-    recommended: 'YOLOE-26-S',
     note: '留意远处的观众和前景花盆',
     ref: '骑着黑马的人',
     en: 'person, horse, potted plant',
@@ -25,7 +22,6 @@ export const scenes = {
   },
   'elephants.jpg': {
     group: 'YOLOE-26 · COCO8-seg',
-    recommended: 'WeDetect-Base',
     note: '树叶遮挡了大象，试试文本提示',
     ref: '左边驮着游客的大象',
     en: 'elephant, person',
@@ -34,7 +30,6 @@ export const scenes = {
   'bedroom.jpg': {
     image: '/assets/detect/bedroom.jpeg',
     group: 'WeDetect',
-    recommended: 'WeDetect-Base',
     note: '找找床边的鞋和闹钟',
     ref: 'the alarm clock on the right side of the bed',
     en: 'bed, shoe, clock, pillow, lamp, picture, vase, chair, curtain',
@@ -42,31 +37,13 @@ export const scenes = {
   },
   'snowboard.jpg': {
     group: 'WeDetect',
-    recommended: 'WeDetect-Base',
     note: '区分护目镜、头盔和手套',
     ref: '滑雪者戴着的护目镜',
     en: 'snowboard, helmet, goggles, glove, snowboard boot, person',
     zh: '滑雪板，头盔，护目镜，手套，滑雪靴，人',
   },
-  'boats.jpg': {
-    group: 'Ultralytics · 俯视小目标',
-    recommended: 'WeDetect-Base',
-    note: '漏检时可将置信度阈值降至 0.05',
-    ref: '停在左侧红色屋顶旁的船',
-    en: 'boat, ship, yacht',
-    zh: '船，游艇，帆船',
-  },
-  'airport.jpg': {
-    group: 'Ultralytics · 俯视小目标',
-    recommended: 'WeDetect-Base',
-    note: '漏检时可将置信度阈值降至 0.05',
-    ref: '停在航站楼最左侧的飞机',
-    en: 'airplane, truck, car, bus',
-    zh: '飞机，卡车，汽车，公共汽车',
-  },
   'backpack.jpg': {
     group: 'WeDetect-Ref · RefCOCOg',
-    recommended: 'WeDetect-Ref-2B',
     note: '穿深绿色连帽衫的骑行者背着的蓝色双肩包 · Ref 建议阈值 0.25',
     ref: 'the all blue backpack that the man with a dark green textured hoodie is wearing',
     en: 'person, backpack, bicycle, helmet, bus',
@@ -74,7 +51,6 @@ export const scenes = {
   },
   'zebras.jpg': {
     group: 'WeDetect-Ref · RefCOCOg',
-    recommended: 'WeDetect-Ref-2B',
     note: '右侧正在低头吃草、身边没有其他动物的斑马 · Ref 建议阈值 0.25',
     ref: 'the zebra eating grass on the right that is not next to any animals',
     en: 'zebra, grass, tree',
@@ -82,7 +58,6 @@ export const scenes = {
   },
   'skaters.jpg': {
     group: 'WeDetect-Ref · RefCOCOg',
-    recommended: 'WeDetect-Ref-2B',
     note: '戴绿帽、穿白衣，拿着滑板看手机的男子 · Ref 建议阈值 0.70',
     ref: 'the man in the green hat and white shirt using his phone and holding a skateboard',
     en: 'person, skateboard, cell phone, hat',
@@ -90,7 +65,6 @@ export const scenes = {
   },
   'giraffes.jpg': {
     group: 'WeDetect-Ref · RefCOCOg',
-    recommended: 'WeDetect-Ref-2B',
     note: '找出左边有两只、右边有一只的长颈鹿 · Ref 建议阈值 0.30',
     ref: 'the giraffe standing to the right of two giraffes and to the left of one giraffe',
     en: 'giraffe, building, fence',
@@ -98,7 +72,6 @@ export const scenes = {
   },
   'bears.jpg': {
     group: 'WeDetect-Ref · RefCOCOg',
-    recommended: 'WeDetect-Ref-2B',
     note: '坐在大熊腿上、系着粉色蝴蝶结的小熊 · Ref 建议阈值 0.60',
     ref: 'a small blonde teddy bear with a pink bow sitting in the lap of a larger teddy bear',
     en: 'teddy bear, bench, hat, bow',

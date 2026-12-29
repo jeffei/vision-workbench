@@ -1,0 +1,38 @@
+[tool.black]
+line-length = 80
+target-version = ["py39"]
+extend-exclude = "^/(vendor|models|outputs|node_modules|\\.venv-eomt)/"
+
+[tool.pylint.main]
+py-version = "3.9"
+ignore = ["vendor", "models", "outputs", "node_modules", ".venv", ".venv-eomt"]
+persistent = false
+
+[tool.pylint.messages_control]
+# Check project code without importing optional model runtimes.
+disable = ["all"]
+enable = [
+    "syntax-error",
+    "invalid-name",
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "multiple-imports",
+    "trailing-whitespace",
+    "bad-indentation",
+    "line-too-long",
+    "undefined-variable",
+    "unused-variable",
+    "dangerous-default-value",
+    "bare-except",
+]
+
+[tool.pylint.basic]
+docstring-min-length = 10
+no-docstring-rgx = "^(_|test_)"
+# Mutable module state uses snake_case and constants use UPPER_SNAKE_CASE.
+const-rgx = "^_?([A-Z][A-Z0-9_]*|[a-z][a-z0-9_]*)$"
+
+[tool.pylint.format]
+max-line-length = 80
+ignore-long-lines = ".*https?://.*"

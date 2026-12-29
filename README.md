@@ -68,7 +68,7 @@ YOLOE-v8 and YOLOE-11 use Apple's **MobileCLIP-B (LT)** text encoder to turn cla
 2. Choose `bus.jpg` and try `公交车前，穿黑色外套、戴墨镜的男人`, or choose `bedroom.jpg` and try `the alarm clock on the right side of the bed`. Each bundled example supplies an editable description.
 3. Click **开始检测**. The workbench uses the [official threshold-based scoring path](https://github.com/WeChatCV/WeDetect/blob/42c34c6742a22f26280bb0e59f95a701baee1a32/infer_wedetect_ref.py). Multiple boxes can match one description, including parts of the same object. On the bus example, try a threshold of **0.60** to isolate the highest-scoring person. JSON and dataset exports retain the whole description as one label.
 
-For harder examples, choose a filename ending in `(WeDetect-Ref-2B)`. Each pairs an original COCO image with the English expression from the [authors' RefCOCOg validation annotations](https://huggingface.co/datasets/fushh7/eval_refcoco/blob/e985a601e6889b60dad0e112fc350c4c8f9799b2/refcocog_validation.json). The note below the image gives a Chinese summary and a suggested threshold. Selecting an example keeps the current model and slider value.
+For harder examples, select one of the five filenames in the table below. Each pairs an original COCO image with the English expression from the [authors' RefCOCOg validation annotations](https://huggingface.co/datasets/fushh7/eval_refcoco/blob/e985a601e6889b60dad0e112fc350c4c8f9799b2/refcocog_validation.json). The note below the image gives a Chinese summary and a suggested threshold. Selecting an example keeps the current model and slider value.
 
 | Example | Target | Reference box (XYXY, pixels) | Suggested threshold | Top box IoU |
 | --- | --- | --- | ---: | ---: |
@@ -271,11 +271,35 @@ FastAPI serves the generated `web/dist/app.js` at the same origin as the API. No
 - `frontend/segment/` contains model and mode configuration, image masks, video tracking and shared point/box prompts.
 - `frontend/shared/` provides common controls, request and media helpers. Existing styles and sample files remain in `web/`.
 
+## Code style
+
+Follow the [Google style guides](https://google.github.io/styleguide/) for
+project code. Use two spaces for JavaScript, JSX, HTML and CSS, four spaces for
+Python, and aim for 80 columns. Keep API field names, model identifiers and
+external interfaces stable. Preserve worker-local imports for isolated model
+dependencies and the order of CSS overrides.
+
+Before committing, run `./format.command` from the repository root or double-click
+it in Finder. It formats the frontend and Python code without staging files.
+Review the diff before staging changes.
+
+Use the commands below to format or check one part of the project. The Python commands
+use pinned tools through `uvx` in isolation from the inference environment.
+
+| Scope | Format files | Check without writing |
+| --- | --- | --- |
+| React, browser tests, HTML and CSS | `npm run format` | `npm run lint` |
+| Python services, workers and tests | `npm run format:python` | `npm run lint:python` |
+
+ESLint, Stylelint, Prettier, Black and Pylint check the configured rules.
+Review naming, documentation and model-specific behavior manually. Keep
+third-party code, model files and generated bundles outside formatting runs.
+
 ## Usage notes and limitations
 
 - Import a local image or use a bundled example. Detect Anything and the SAM 2 and SAM 3 video modes also accept browser-decodable video such as H.264 MP4.
 - Detect Anything samples frames at 0.5-second intervals and waits for inference. It is not real-time streaming or multi-object tracking.
-- Selecting an **官方示例** immediately shows the image or video. Start detection, relationship analysis or segmentation separately. Try finding riders behind foliage or detecting small boats from above. For small objects, lower the threshold toward 0.05 to inspect more candidates. The bilingual prompts are editable suggestions. [Image sources](THIRD_PARTY_NOTICES.md)
+- Selecting an **官方示例** immediately shows the image or video. Start detection, relationship analysis or segmentation separately. Try finding riders behind foliage in `elephants.jpg`. For small objects, lower the threshold toward 0.05 to inspect more candidates. The bilingual prompts are editable suggestions. [Image sources](THIRD_PARTY_NOTICES.md)
 - Use English class names for YOLOE, Chinese class names for WeDetect, or one Chinese or English description for WeDetect-Ref-2B. YOLOE visual prompts support boxes and freehand regions on the current image or a separate reference image.
 - Relationship analysis operates on images, considers at most 32 detected entities, and displays at most 24 relationships after filtering. Predicate names remain in the model's original vocabulary.
 - Segmentation accepts images up to 20 MB; the browser resizes to a maximum side of 1,600 pixels. Automatic segmentation uses a CPU-oriented grid and retains at most 40 masks. Masks do not automatically receive semantic labels.
